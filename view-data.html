@@ -41,10 +41,10 @@
   <main class="page-container">
     <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:1rem; margin-bottom:1.5rem;">
       <div>
-        <h1 style="margin:0; font-size:1.75rem; font-weight:800; letter-spacing:-0.02em;">
+        <h1 id="directoryHeading" style="margin:0; font-size:clamp(1.3rem, 4vw, 1.75rem); font-weight:800; letter-spacing:-0.02em; overflow-wrap:anywhere;">
           Jamaat Timing List by Masjid
         </h1>
-        <p style="margin:0.25rem 0 0; color:var(--text-muted); font-size:0.94rem;">
+        <p id="directorySubheading" style="margin:0.25rem 0 0; color:var(--text-muted); font-size:0.94rem;">
           Filter by City, Masjid Name, and Address independently.
         </p>
       </div>
@@ -221,9 +221,17 @@
         navLogout.style.display = "inline-flex";
 
         const info = await namazService.getCurrentAccountInfo(user);
+        const headingEl = document.getElementById("directoryHeading");
+        const subheadingEl = document.getElementById("directorySubheading");
         if (navWelcome && info) {
           navWelcome.textContent = `Welcome, ${info.displayName}`;
           navWelcome.style.display = "inline-flex";
+        }
+        if (headingEl && info) {
+          headingEl.textContent = `Welcome, ${info.displayName}`;
+        }
+        if (subheadingEl && info && info.role === "user") {
+          subheadingEl.textContent = "Browse Jamaat timings, filter Masjids near you, and manage your favorites.";
         }
 
         if (info && info.role === "super_admin") {
@@ -267,6 +275,10 @@
         navDashboard.style.display = "none";
         navLogout.style.display = "none";
         banner.style.display = "none";
+        const headingEl = document.getElementById("directoryHeading");
+        const subheadingEl = document.getElementById("directorySubheading");
+        if (headingEl) headingEl.textContent = "Jamaat Timing List by Masjid";
+        if (subheadingEl) subheadingEl.textContent = "Filter by City, Masjid Name, and Address independently.";
         document.getElementById("favoriteNotificationsBox").style.display = "none";
         renderMasjids();
       }
