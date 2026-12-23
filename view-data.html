@@ -45,7 +45,7 @@
           Jamaat Timing List by Masjid
         </h1>
         <p style="margin:0.25rem 0 0; color:var(--text-muted); font-size:0.94rem;">
-          Search by Masjid name, address, city, or zipcode.
+          Filter by City, Masjid Name, and Address independently.
         </p>
       </div>
       <div id="masjidCountBadge" class="badge-app badge-yes" style="font-size:0.85rem; padding:0.4rem 0.9rem;">
@@ -79,19 +79,29 @@
 
     <div class="card-app">
       <div class="card-body-app" style="padding-bottom:0.75rem;">
-        <div class="toolbar-app">
-          <div class="search-box">
-            <i class="fa fa-search"></i>
-            <input type="text" id="searchInput" class="form-control-app" placeholder="Search by Masjid name, address, city, or zipcode...">
+        <div class="toolbar-app" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:0.75rem; align-items:center;">
+          <div class="search-box" style="min-width:0;">
+            <i class="fa fa-map-marker"></i>
+            <input type="text" id="citySearchInput" class="form-control-app" placeholder="City (e.g. Nagpur, Pune)...">
           </div>
-          <select id="masturaatFilter" class="form-control-app" style="width:auto; min-width:190px;">
-            <option value="all">Masturaat Space: All</option>
-            <option value="yes">Masturaat Space: Yes</option>
-            <option value="no">Masturaat Space: No</option>
-          </select>
-          <button type="button" id="refreshBtn" class="btn-app btn-outline-app btn-sm-app">
-            <i class="fa fa-refresh"></i> Refresh
-          </button>
+          <div class="search-box" style="min-width:0;">
+            <i class="fa fa-building-o"></i>
+            <input type="text" id="nameSearchInput" class="form-control-app" placeholder="Masjid Name...">
+          </div>
+          <div class="search-box" style="min-width:0;">
+            <i class="fa fa-search"></i>
+            <input type="text" id="addressSearchInput" class="form-control-app" placeholder="Address / Zipcode...">
+          </div>
+          <div style="display:flex; gap:0.65rem; flex-wrap:wrap; align-items:center;">
+            <select id="masturaatFilter" class="form-control-app" style="flex:1; min-width:165px;">
+              <option value="all">Masturaat Space: All</option>
+              <option value="yes">Masturaat Space: Yes</option>
+              <option value="no">Masturaat Space: No</option>
+            </select>
+            <button type="button" id="refreshBtn" class="btn-app btn-outline-app btn-sm-app">
+              <i class="fa fa-refresh"></i> Refresh
+            </button>
+          </div>
         </div>
       </div>
 
@@ -397,18 +407,20 @@
 
     document.getElementById("filterMyCityBtn").addEventListener("click", function() {
       if (currentUserProfile && currentUserProfile.city) {
-        document.getElementById("searchInput").value = currentUserProfile.city;
+        document.getElementById("citySearchInput").value = currentUserProfile.city;
         renderMasjids();
       }
     });
     document.getElementById("filterMyZipBtn").addEventListener("click", function() {
       if (currentUserProfile && currentUserProfile.zipcode) {
-        document.getElementById("searchInput").value = currentUserProfile.zipcode;
+        document.getElementById("addressSearchInput").value = currentUserProfile.zipcode;
         renderMasjids();
       }
     });
     document.getElementById("clearAreaFilterBtn").addEventListener("click", function() {
-      document.getElementById("searchInput").value = "";
+      document.getElementById("citySearchInput").value = "";
+      document.getElementById("nameSearchInput").value = "";
+      document.getElementById("addressSearchInput").value = "";
       renderMasjids();
     });
 
@@ -420,7 +432,9 @@
     function renderMasjids() {
       const tbody = document.getElementById("masjidTableBody");
       const mobileCards = document.getElementById("masjidMobileCards");
-      const query = document.getElementById("searchInput").value.trim().toLowerCase();
+      const cityQuery = document.getElementById("citySearchInput").value.trim().toLowerCase();
+      const nameQuery = document.getElementById("nameSearchInput").value.trim().toLowerCase();
+      const addressQuery = document.getElementById("addressSearchInput").value.trim().toLowerCase();
       const masturaatFilter = document.getElementById("masturaatFilter").value;
       const countBadge = document.getElementById("masjidCountBadge");
 
@@ -432,19 +446,20 @@
         if (masturaatFilter === "yes" && !isYes) return false;
         if (masturaatFilter === "no" && isYes) return false;
 
-        if (!query) return true;
-        const searchable = [
-          m.masjidname,
-          m.address,
-          m.city,
-          m.zipcode,
-          m.state,
-          m.username
-        ]
-          .filter(Boolean)
-          .join(" ")
-          .toLowerCase();
-        return searchable.includes(query);
+        if (cityQuery && !String(m.city || "").toLowerCase().includes(cityQuery)) {
+          return false;
+        }
+        if (nameQuery && !String(m.masjidname || "").toLowerCase().includes(nameQuery)) {
+          return false;
+        }
+        if (addressQuery) {
+          const addressText = [m.address, m.zipcode, m.state]
+            .filter(Boolean)
+            .join(" ")
+            .toLowerCase();
+          if (!addressText.includes(addressQuery)) return false;
+        }
+        return true;
       });
 
       countBadge.textContent = `${filtered.length} Masjid${filtered.length === 1 ? "" : "s"}`;
@@ -622,7 +637,9 @@
       });
     }
 
-    document.getElementById("searchInput").addEventListener("input", renderMasjids);
+    document.getElementById("citySearchInput").addEventListener("input", renderMasjids);
+    document.getElementById("nameSearchInput").addEventListener("input", renderMasjids);
+    document.getElementById("addressSearchInput").addEventListener("input", renderMasjids);
     document.getElementById("masturaatFilter").addEventListener("change", renderMasjids);
     document.getElementById("refreshBtn").addEventListener("click", loadMasjids);
 
