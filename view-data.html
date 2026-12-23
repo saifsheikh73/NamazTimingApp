@@ -98,6 +98,21 @@
               <option value="yes">Masturaat Space: Yes</option>
               <option value="no">Masturaat Space: No</option>
             </select>
+            <select id="sortByFilter" class="form-control-app" style="flex:1; min-width:190px;">
+              <option value="name_asc">Sort: Masjid Name (A–Z)</option>
+              <option value="fajr_asc">Fajr: Earliest First</option>
+              <option value="fajr_desc">Fajr: Latest First</option>
+              <option value="zohar_asc">Zohar: Earliest First</option>
+              <option value="zohar_desc">Zohar: Latest First</option>
+              <option value="asr_asc">Asr: Earliest First</option>
+              <option value="asr_desc">Asr: Latest First</option>
+              <option value="maghrib_asc">Maghrib: Earliest First</option>
+              <option value="maghrib_desc">Maghrib: Latest First</option>
+              <option value="isha_asc">Isha: Earliest First</option>
+              <option value="isha_desc">Isha: Latest First</option>
+              <option value="juma_asc">Juma: Earliest First</option>
+              <option value="juma_desc">Juma: Latest First</option>
+            </select>
             <button type="button" id="refreshBtn" class="btn-app btn-outline-app btn-sm-app">
               <i class="fa fa-refresh"></i> Refresh
             </button>
@@ -429,6 +444,17 @@
       window.location.reload();
     });
 
+    function timeToMinutes(timeStr) {
+      const t24 = appUI.formatTime24h(timeStr);
+      if (!t24) return null;
+      const parts = t24.split(":");
+      if (parts.length !== 2) return null;
+      const h = parseInt(parts[0], 10);
+      const m = parseInt(parts[1], 10);
+      if (Number.isNaN(h) || Number.isNaN(m)) return null;
+      return h * 60 + m;
+    }
+
     function renderMasjids() {
       const tbody = document.getElementById("masjidTableBody");
       const mobileCards = document.getElementById("masjidMobileCards");
@@ -436,6 +462,7 @@
       const nameQuery = document.getElementById("nameSearchInput").value.trim().toLowerCase();
       const addressQuery = document.getElementById("addressSearchInput").value.trim().toLowerCase();
       const masturaatFilter = document.getElementById("masturaatFilter").value;
+      const sortBy = document.getElementById("sortByFilter").value;
       const countBadge = document.getElementById("masjidCountBadge");
 
       const favIds = getFavoriteIds();
@@ -461,6 +488,23 @@
         }
         return true;
       });
+
+      if (sortBy && sortBy !== "name_asc") {
+        const [field, dir] = sortBy.split("_");
+        filtered.sort((a, b) => {
+          const tA = timeToMinutes(a[field]);
+          const tB = timeToMinutes(b[field]);
+          if (tA === null && tB === null) {
+            return (a.masjidname || "").localeCompare(b.masjidname || "");
+          }
+          if (tA === null) return 1;
+          if (tB === null) return -1;
+          const diff = dir === "desc" ? tB - tA : tA - tB;
+          return diff !== 0 ? diff : (a.masjidname || "").localeCompare(b.masjidname || "");
+        });
+      } else {
+        filtered.sort((a, b) => (a.masjidname || "").localeCompare(b.masjidname || ""));
+      }
 
       countBadge.textContent = `${filtered.length} Masjid${filtered.length === 1 ? "" : "s"}`;
 
@@ -641,6 +685,7 @@
     document.getElementById("nameSearchInput").addEventListener("input", renderMasjids);
     document.getElementById("addressSearchInput").addEventListener("input", renderMasjids);
     document.getElementById("masturaatFilter").addEventListener("change", renderMasjids);
+    document.getElementById("sortByFilter").addEventListener("change", renderMasjids);
     document.getElementById("refreshBtn").addEventListener("click", loadMasjids);
 
     document.addEventListener("DOMContentLoaded", startRealtimeListener);
