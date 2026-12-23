@@ -21,7 +21,9 @@
         <a href="user-signup.html" class="nav-link" id="navUserSignup"><i class="fa fa-user-plus"></i> User Sign Up</a>
         <a href="login.html" class="nav-link" id="navLogin"><i class="fa fa-sign-in"></i> Masjid Login</a>
         <a href="signup.html" class="btn-app btn-primary-app btn-sm-app" id="navSignup"><i class="fa fa-plus-circle"></i> Register Masjid</a>
+        <span id="navWelcome" class="badge-app badge-yes" style="display:none; font-size:0.84rem;"></span>
         <a href="dashboard.html" class="btn-app btn-primary-app btn-sm-app" id="navDashboard" style="display:none;"><i class="fa fa-tachometer"></i> Dashboard</a>
+        <button type="button" class="btn-app btn-danger-app btn-sm-app" id="navLogout" style="display:none;"><i class="fa fa-sign-out"></i> Logout</button>
       </div>
     </div>
   </nav>
@@ -99,15 +101,22 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-  <script src="js/firebase-config.js?v=3"></script>
+  <script src="js/firebase-config.js?v=4"></script>
   <script src="js/app-service.js"></script>
   <script>
+    document.getElementById("navLogout").addEventListener("click", async function() {
+      await namazService.logoutUser();
+      window.location.reload();
+    });
+
     namazService.onAuthStateChanged(async function(user) {
       const navUserLogin = document.getElementById("navUserLogin");
       const navUserSignup = document.getElementById("navUserSignup");
       const navLogin = document.getElementById("navLogin");
       const navSignup = document.getElementById("navSignup");
+      const navWelcome = document.getElementById("navWelcome");
       const navDashboard = document.getElementById("navDashboard");
+      const navLogout = document.getElementById("navLogout");
       const quickAdminTile = document.getElementById("quickAdminTile");
       const quickAdminLabel = document.getElementById("quickAdminLabel");
 
@@ -116,22 +125,28 @@
         if (navUserSignup) navUserSignup.style.display = "none";
         if (navLogin) navLogin.style.display = "none";
         if (navSignup) navSignup.style.display = "none";
-        if (navDashboard) {
+        if (navLogout) navLogout.style.display = "inline-flex";
+
+        const info = await namazService.getCurrentAccountInfo(user);
+        if (navWelcome && info) {
+          navWelcome.textContent = `Welcome, ${info.displayName}`;
+          navWelcome.style.display = "inline-flex";
+        }
+        if (navDashboard && info) {
           navDashboard.style.display = "inline-flex";
-          if (namazService.isSuperAdmin(user)) {
+          if (info.role === "super_admin") {
             navDashboard.href = "super-admin.html";
             navDashboard.innerHTML = '<i class="fa fa-shield"></i> Super Admin';
             if (quickAdminTile) quickAdminTile.href = "super-admin.html";
             if (quickAdminLabel) quickAdminLabel.textContent = "Super Admin";
+          } else if (info.role === "user") {
+            navDashboard.href = "user-profile.html";
+            navDashboard.innerHTML = '<i class="fa fa-user"></i> My Profile';
           } else {
-            const regUser = await namazService.getRegularUserProfile(user.uid);
-            if (regUser) {
-              navDashboard.href = "user-profile.html";
-              navDashboard.innerHTML = '<i class="fa fa-user"></i> My Profile';
-            } else {
-              if (quickAdminTile) quickAdminTile.href = "dashboard.html";
-              if (quickAdminLabel) quickAdminLabel.textContent = "Open Dashboard";
-            }
+            navDashboard.href = "dashboard.html";
+            navDashboard.innerHTML = '<i class="fa fa-tachometer"></i> Dashboard';
+            if (quickAdminTile) quickAdminTile.href = "dashboard.html";
+            if (quickAdminLabel) quickAdminLabel.textContent = "Open Dashboard";
           }
         }
       } else {
@@ -139,7 +154,9 @@
         if (navUserSignup) navUserSignup.style.display = "inline-flex";
         if (navLogin) navLogin.style.display = "inline-flex";
         if (navSignup) navSignup.style.display = "inline-flex";
+        if (navWelcome) navWelcome.style.display = "none";
         if (navDashboard) navDashboard.style.display = "none";
+        if (navLogout) navLogout.style.display = "none";
       }
     });
   </script>

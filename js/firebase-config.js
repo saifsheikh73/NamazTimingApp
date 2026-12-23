@@ -289,6 +289,39 @@ window.namazService = {
     });
   },
 
+  // Resolve authenticated user's role and display name
+  getCurrentAccountInfo: async (user) => {
+    if (!user) return null;
+    if (window.namazService.isSuperAdmin(user)) {
+      return {
+        role: "super_admin",
+        displayName: "Super Admin",
+        profile: null
+      };
+    }
+    const masjidProfile = await window.namazService.getMasjidProfile(user.uid);
+    if (masjidProfile) {
+      return {
+        role: "masjid",
+        displayName: masjidProfile.masjidname || masjidProfile.username || user.displayName || user.email,
+        profile: masjidProfile
+      };
+    }
+    const userProfile = await window.namazService.getRegularUserProfile(user.uid);
+    if (userProfile) {
+      return {
+        role: "user",
+        displayName: userProfile.name || user.displayName || user.email,
+        profile: userProfile
+      };
+    }
+    return {
+      role: "unknown",
+      displayName: user.displayName || user.email || "Account",
+      profile: null
+    };
+  },
+
   // Logout
   logoutUser: () => auth.signOut()
 };

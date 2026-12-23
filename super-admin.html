@@ -86,6 +86,11 @@
         <p>Sign in with the Super Admin account to edit or delete any Masjid entry.</p>
       </div>
       <div class="auth-body">
+        <div style="display:flex; gap:0.5rem; margin-bottom:1.1rem;">
+          <button type="button" id="tabAdminSignIn" class="btn-app btn-primary-app btn-sm-app" style="flex:1;">Super Admin Sign In</button>
+          <button type="button" id="tabAdminSignUp" class="btn-app btn-outline-app btn-sm-app" style="flex:1;">Super Admin Sign Up</button>
+        </div>
+
         <div id="adminLoginAlert"></div>
 
         <div id="wrongAccountBox" style="display:none; margin-bottom:1rem;">
@@ -111,6 +116,20 @@
             <i class="fa fa-sign-in"></i> Sign In as Super Admin
           </button>
         </form>
+
+        <form id="adminSignupForm" style="display:none;">
+          <div class="form-group-app">
+            <label class="form-label-app" for="adminSignupEmail">Authorized Super Admin Email <span class="req">*</span></label>
+            <input class="form-control-app" type="email" id="adminSignupEmail" placeholder="superadmin@jamaattimings.app" required autocomplete="email">
+          </div>
+          <div class="form-group-app">
+            <label class="form-label-app" for="adminSignupPassword">Password <span class="req">*</span></label>
+            <input class="form-control-app" type="password" id="adminSignupPassword" placeholder="Minimum 6 characters" minlength="6" required autocomplete="new-password">
+          </div>
+          <button type="submit" id="adminSignupBtn" class="btn-app btn-primary-app" style="width:100%;">
+            <i class="fa fa-user-plus"></i> Create Super Admin Account
+          </button>
+        </form>
       </div>
     </div>
   </main>
@@ -120,7 +139,7 @@
     <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:1rem; margin-bottom:1.5rem;">
       <div>
         <h1 style="margin:0; font-size:1.75rem; font-weight:800; letter-spacing:-0.02em;">
-          <i class="fa fa-shield" style="color:var(--primary);"></i> Super Admin — Manage All Masjids
+          <i class="fa fa-shield" style="color:var(--primary);"></i> Welcome, Super Admin
         </h1>
         <p style="margin:0.25rem 0 0; color:var(--text-muted); font-size:0.94rem;">
           Edit details or timings, or delete any Masjid entry from the directory.
@@ -316,7 +335,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-  <script src="js/firebase-config.js?v=2"></script>
+  <script src="js/firebase-config.js?v=4"></script>
   <script src="js/app-service.js"></script>
   <script src="js/clock-picker.js"></script>
   <script>
@@ -328,7 +347,26 @@
     const wrongAccountBox = document.getElementById("wrongAccountBox");
     const wrongAccountMsg = document.getElementById("wrongAccountMsg");
     const adminLoginForm = document.getElementById("adminLoginForm");
+    const adminSignupForm = document.getElementById("adminSignupForm");
+    const tabAdminSignIn = document.getElementById("tabAdminSignIn");
+    const tabAdminSignUp = document.getElementById("tabAdminSignUp");
     const editModalBackdrop = document.getElementById("editModalBackdrop");
+
+    tabAdminSignIn.addEventListener("click", function() {
+      appUI.clearAlert("adminLoginAlert");
+      adminLoginForm.style.display = "block";
+      adminSignupForm.style.display = "none";
+      tabAdminSignIn.className = "btn-app btn-primary-app btn-sm-app";
+      tabAdminSignUp.className = "btn-app btn-outline-app btn-sm-app";
+    });
+
+    tabAdminSignUp.addEventListener("click", function() {
+      appUI.clearAlert("adminLoginAlert");
+      adminLoginForm.style.display = "none";
+      adminSignupForm.style.display = "block";
+      tabAdminSignIn.className = "btn-app btn-outline-app btn-sm-app";
+      tabAdminSignUp.className = "btn-app btn-primary-app btn-sm-app";
+    });
 
     document.querySelectorAll(".clock-time-input").forEach((input) => {
       input.addEventListener("click", function() {
@@ -384,6 +422,31 @@
         await namazService.loginWithEmail(email, password);
       } catch (err) {
         appUI.showAlert("adminLoginAlert", err.message || "Login failed.", "error");
+      } finally {
+        appUI.setButtonLoading(btn, false);
+      }
+    });
+
+    adminSignupForm.addEventListener("submit", async function(e) {
+      e.preventDefault();
+      appUI.clearAlert("adminLoginAlert");
+      const email = document.getElementById("adminSignupEmail").value.trim();
+      const password = document.getElementById("adminSignupPassword").value;
+      const btn = document.getElementById("adminSignupBtn");
+      const superAdminEmail = (namazService.SUPER_ADMIN_EMAIL || "superadmin@jamaattimings.app").toLowerCase();
+      if (email.toLowerCase() !== superAdminEmail) {
+        appUI.showAlert("adminLoginAlert", "Only the authorized Super Admin email can register here.", "error");
+        return;
+      }
+      appUI.setButtonLoading(btn, true, "Creating...");
+      try {
+        await firebase.auth().createUserWithEmailAndPassword(email, password);
+      } catch (err) {
+        let msg = err.message || "Sign up failed.";
+        if (err.code === "auth/email-already-in-use") {
+          msg = "Super Admin account already exists. Please use Super Admin Sign In.";
+        }
+        appUI.showAlert("adminLoginAlert", msg, "error");
       } finally {
         appUI.setButtonLoading(btn, false);
       }
