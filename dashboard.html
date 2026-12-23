@@ -149,6 +149,10 @@
                 <span class="prayer-time" id="jumaTime">--:--</span>
               </div>
             </div>
+            <div id="currentAnnouncementBox" class="detail-tile full" style="margin-top:1rem;">
+              <span class="detail-tile-label"><i class="fa fa-bullhorn"></i> Announcement</span>
+              <span class="detail-tile-value" id="currentAnnouncementText" style="white-space:pre-line;">No announcement posted</span>
+            </div>
           </div>
         </section>
 
@@ -269,14 +273,17 @@
     function renderAnnouncement(announcement) {
       const announcementText = (announcement || "").trim();
       const announcementTile = document.getElementById("masjidAnnouncementDisplay");
+      const currentAnnouncementText = document.getElementById("currentAnnouncementText");
       const announcementBanner = document.getElementById("announcementBanner");
       const announcementBannerText = document.getElementById("announcementBannerText");
       if (announcementText) {
         announcementTile.textContent = announcementText;
+        if (currentAnnouncementText) currentAnnouncementText.textContent = announcementText;
         announcementBannerText.textContent = announcementText;
         announcementBanner.style.display = "flex";
       } else {
         announcementTile.textContent = "No announcement posted";
+        if (currentAnnouncementText) currentAnnouncementText.textContent = "No announcement posted";
         announcementBanner.style.display = "none";
       }
     }

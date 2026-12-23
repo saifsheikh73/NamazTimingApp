@@ -295,10 +295,18 @@
           const safeMap = appUI.safeUrl(m.addresslink);
           const isYes = String(m.forladies || "").toLowerCase() === "yes";
           const updated = appUI.formatTimestamp(m.updatedAt || m.createdAt);
+          const announcementText = (m.announcement || "").trim();
 
           return `
             <tr>
-              <td><strong>${appUI.escapeHtml(m.masjidname || "Unnamed Masjid")}</strong></td>
+              <td>
+                <strong>${appUI.escapeHtml(m.masjidname || "Unnamed Masjid")}</strong>
+                ${
+                  announcementText
+                    ? `<div style="margin-top:0.25rem; font-size:0.8rem; color:var(--primary); white-space:pre-line;"><i class="fa fa-bullhorn"></i> ${appUI.escapeHtml(announcementText)}</div>`
+                    : ""
+                }
+              </td>
               <td>${appUI.escapeHtml(fullAddress || "--")}</td>
               <td>
                 ${
@@ -333,6 +341,7 @@
             const safeMap = appUI.safeUrl(m.addresslink);
             const isYes = String(m.forladies || "").toLowerCase() === "yes";
             const updated = appUI.formatTimestamp(m.updatedAt || m.createdAt);
+            const announcementText = (m.announcement || "").trim();
 
             return `
               <article class="masjid-mobile-card">
@@ -345,6 +354,11 @@
                     Masturaat: ${isYes ? "Yes" : "No"}
                   </span>
                 </div>
+                ${
+                  announcementText
+                    ? `<div class="alert-app alert-info" style="margin:0.65rem 0; padding:0.55rem 0.75rem; font-size:0.84rem;"><i class="fa fa-bullhorn"></i><span style="white-space:pre-line;">${appUI.escapeHtml(announcementText)}</span></div>`
+                    : ""
+                }
                 <div class="masjid-mobile-times">
                   <div class="masjid-mobile-time-box">
                     <span class="masjid-mobile-time-label">Fajr</span>
