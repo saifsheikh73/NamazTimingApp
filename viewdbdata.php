@@ -1,3 +1,4 @@
+<<<<<<< Updated upstream
 <?php
 error_reporting(E_ALL);
 ini_set('display_errors', 1);
@@ -5,10 +6,42 @@ ini_set('display_errors', 1);
 include 'conn.php';
 include 'allcssjs.php';
 
+=======
+
+<?php
+include("conn.php");
+>>>>>>> Stashed changes
 ?>
 <html>
 <head>
 	<title>View DB</title>
+<<<<<<< Updated upstream
+=======
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+<!--===============================================================================================-->	
+	<link rel="icon" type="image/png" href="images/icons/favicon.ico"/>
+<!--===============================================================================================-->
+	<link rel="stylesheet" type="text/css" href="vendor/bootstrap/css/bootstrap.min.css">
+<!--===============================================================================================-->
+	<link rel="stylesheet" type="text/css" href="fonts/font-awesome-4.7.0/css/font-awesome.min.css">
+<!--===============================================================================================-->
+	<link rel="stylesheet" type="text/css" href="fonts/Linearicons-Free-v1.0.0/icon-font.min.css">
+<!--===============================================================================================-->
+	<link rel="stylesheet" type="text/css" href="vendor/animate/animate.css">
+<!--===============================================================================================-->	
+	<link rel="stylesheet" type="text/css" href="vendor/css-hamburgers/hamburgers.min.css">
+<!--===============================================================================================-->
+	<link rel="stylesheet" type="text/css" href="vendor/animsition/css/animsition.min.css">
+<!--===============================================================================================-->
+	<link rel="stylesheet" type="text/css" href="vendor/select2/select2.min.css">
+<!--===============================================================================================-->	
+	<link rel="stylesheet" type="text/css" href="vendor/daterangepicker/daterangepicker.css">
+<!--===============================================================================================-->
+	<link rel="stylesheet" type="text/css" href="css/util.css">
+	<link rel="stylesheet" type="text/css" href="css/main.css">
+<!--===============================================================================================-->
+>>>>>>> Stashed changes
 </head>
 
 
@@ -16,6 +49,34 @@ include 'allcssjs.php';
 //<a href="https://www.google.com/maps/search/masjid+near+me" class="login100-form-btn">masjid near me</a>
 </div>-->
 
+<<<<<<< Updated upstream
+=======
+<style>
+  .button {
+    position: absolute;
+    top: 10px;
+    right: 20px;
+    padding: 10px;
+    background-color: #3498db;
+    color: #fff;
+    text-decoration: none;
+    border-radius: 5px;
+  }
+</style>
+<style>
+  .button2 {
+    position: absolute;
+    top: 10px;
+    left: 20px;
+    padding: 10px;
+    background-color: #3498db;
+    color: #fff;
+    text-decoration: none;
+    border-radius: 5px;
+  }
+</style>
+
+>>>>>>> Stashed changes
 <a href="login.php" class="button2">Masjid login</a>
 
 <br>
@@ -65,7 +126,10 @@ include 'allcssjs.php';
             <th class="text-center">Last updated on</th>
             <th class="text-center">Reset token</th>
             <th class="text-center">Reset Expiry</th>
+<<<<<<< Updated upstream
             <!--<th class="text-center">RememberMe cookie</th>-->
+=======
+>>>>>>> Stashed changes
         </tr>
         </thead>
 
@@ -97,7 +161,10 @@ include 'allcssjs.php';
             $timestamp=$row['timestamp'];
             $reset_token=$row['reset_token'];
             $reset_expiry=$row['reset_expiry'];
+<<<<<<< Updated upstream
             //$remembercookie=$row['remembercookie'];
+=======
+>>>>>>> Stashed changes
             $date = date('d/m/Y', strtotime($timestamp));
             ?>
 
@@ -112,7 +179,11 @@ include 'allcssjs.php';
             <td><?php echo $mobileno2;  ?></td>
             <td><?php echo $masjidname;  ?></td>
             <td><?php echo $address . ', ' . $city . ', ' . $zipcode . ', ' . $state; ?></td>
+<<<<<<< Updated upstream
             <td><?php echo $addresslink ?></td>
+=======
+            <td><?php echo '<a href="' . $addresslink . '">Get directions</a>';  ?></td>
+>>>>>>> Stashed changes
             <td><?php echo $forladies;  ?></td>
             <td><?php echo $fajr_time;  ?></td>
             <td><?php echo $zohar_time;  ?></td>
@@ -123,7 +194,10 @@ include 'allcssjs.php';
             <td><?php echo $date;  ?></td>
             <td><?php echo $reset_token;  ?></td>
             <td><?php echo $reset_expiry;  ?></td>
+<<<<<<< Updated upstream
             <!--<td><?php echo $remembercookie;  ?></td>-->
+=======
+>>>>>>> Stashed changes
             
             <!--btn btn-danger is a bootstrap button to show danger-->
         </tr>
@@ -134,6 +208,25 @@ include 'allcssjs.php';
     </div>
         </div>
   <script type="text/javascript" src=search.js>
+<<<<<<< Updated upstream
+=======
+<!--===============================================================================================-->
+	<script src="vendor/jquery/jquery-3.2.1.min.js"></script>
+<!--===============================================================================================-->
+	<script src="vendor/animsition/js/animsition.min.js"></script>
+<!--===============================================================================================-->
+	<script src="vendor/bootstrap/js/popper.js"></script>
+	<script src="vendor/bootstrap/js/bootstrap.min.js"></script>
+<!--===============================================================================================-->
+	<script src="vendor/select2/select2.min.js"></script>
+<!--===============================================================================================-->
+	<script src="vendor/daterangepicker/moment.min.js"></script>
+	<script src="vendor/daterangepicker/daterangepicker.js"></script>
+<!--===============================================================================================-->
+	<script src="vendor/countdowntime/countdowntime.js"></script>
+<!--===============================================================================================-->
+	<script src="js/main.js"></script>
+>>>>>>> Stashed changes
 
 </body>
 </html>

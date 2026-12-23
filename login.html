@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Masjid Login - Jamaat Timings</title>
+  <link rel="icon" type="image/png" href="images/icons/favicon.ico"/>
+  <link rel="stylesheet" type="text/css" href="fonts/font-awesome-4.7.0/css/font-awesome.min.css">
+  <link rel="stylesheet" type="text/css" href="css/app.css">
+</head>
+<body>
+  <nav class="app-navbar">
+    <div class="navbar-inner">
+      <a href="index.html" class="brand">
+        <span class="brand-icon"><i class="fa fa-moon-o"></i></span>
+        <span>Jamaat Timings</span>
+      </a>
+      <div class="nav-links">
+        <a href="index.html" class="nav-link"><i class="fa fa-home"></i> Home</a>
+        <a href="view-data.html" class="nav-link"><i class="fa fa-clock-o"></i> Jamaat Timings</a>
+        <a href="signup.html" class="btn-app btn-outline-app btn-sm-app">Sign Up</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="auth-wrapper">
+    <div class="auth-card">
+      <div class="auth-header">
+        <h1>Masjid Sign In</h1>
+        <p>Log in with your Masjid username or primary email to update prayer timings.</p>
+      </div>
+      <div class="auth-body">
+        <div id="loginAlert"></div>
+
+        <form id="loginForm">
+          <div class="form-group-app">
+            <label class="form-label-app" for="identifier">Username or Email <span class="req">*</span></label>
+            <input class="form-control-app" type="text" id="identifier" name="username" placeholder="Enter username or email" required autocomplete="username">
+          </div>
+
+          <div class="form-group-app">
+            <label class="form-label-app" for="password">Password <span class="req">*</span></label>
+            <input class="form-control-app" type="password" id="password" name="pass" placeholder="Enter password" required autocomplete="current-password">
+          </div>
+
+          <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:1.35rem; font-size:0.88rem;">
+            <label style="display:inline-flex; align-items:center; gap:0.45rem; cursor:pointer; color:var(--text-muted);">
+              <input type="checkbox" id="remember" name="remember" checked>
+              <span>Remember me</span>
+            </label>
+            <a href="forgot-password.html" style="font-weight:600;">Forgot Password?</a>
+          </div>
+
+          <button type="submit" id="loginBtn" class="btn-app btn-primary-app" style="width:100%;">
+            <i class="fa fa-sign-in"></i> Login
+          </button>
+        </form>
+
+        <div style="text-align:center; margin-top:1.35rem; padding-top:1.25rem; border-top:1px solid var(--border); font-size:0.9rem; color:var(--text-muted);">
+          New Masjid? <a href="signup.html" style="font-weight:700;">Register your Masjid</a>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <script src="js/firebase-config.js"></script>
+  <script src="js/app-service.js"></script>
+  <script>
+    let isSubmittingLogin = false;
+
+    namazService.onAuthStateChanged(function(user) {
+      if (user && !isSubmittingLogin) {
+        window.location.href = "dashboard.html";
+      }
+    });
+
+    document.getElementById("loginForm").addEventListener("submit", async function(e) {
+      e.preventDefault();
+      appUI.clearAlert("loginAlert");
+
+      const identifier = document.getElementById("identifier").value.trim();
+      const password = document.getElementById("password").value;
+      const remember = document.getElementById("remember").checked;
+      const loginBtn = document.getElementById("loginBtn");
+
+      if (!identifier || !password) {
+        appUI.showAlert("loginAlert", "Please enter both username/email and password.");
+        return;
+      }
+
+      isSubmittingLogin = true;
+      appUI.setButtonLoading(loginBtn, true, "Signing in...");
+
+      try {
+        await namazService.loginWithIdentifier(identifier, password, remember);
+        window.location.href = "dashboard.html";
+      } catch (err) {
+        isSubmittingLogin = false;
+        appUI.setButtonLoading(loginBtn, false);
+        let msg = err.message || "Login failed. Please check your credentials.";
+        if (err.code === "auth/wrong-password" || err.code === "auth/invalid-credential" || err.code === "auth/user-not-found") {
+          msg = "Username/email or password is incorrect.";
+        } else if (err.code === "auth/too-many-requests") {
+          msg = "Too many failed attempts. Please try again later or reset your password.";
+        }
+        appUI.showAlert("loginAlert", msg, "error");
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,200 @@
+// Firebase configuration for salah-timing-testing-app-e0619
+window.firebaseConfig = {
+  apiKey: "AIzaSyB1_YZfMV0-ock0lfiG28PL9pmdL2u6Uso",
+  authDomain: "salah-timing-testing-app-e0619.firebaseapp.com",
+  projectId: "salah-timing-testing-app-e0619",
+  storageBucket: "salah-timing-testing-app-e0619.firebasestorage.app",
+  messagingSenderId: "297260989609",
+  appId: "1:297260989609:web:7b7e93f4511c59561b7db8",
+  measurementId: "G-3T60C2TGER"
+};
+
+// Initialize Firebase using compat SDK
+if (!firebase.apps.length) {
+  firebase.initializeApp(window.firebaseConfig);
+}
+
+const auth = firebase.auth();
+const db = firebase.firestore();
+const MASJIDS_COLLECTION = "masjids";
+
+window.namazService = {
+  // Check if a username is available (excluding optional current uid)
+  checkUsernameAvailable: async (username, excludeUid = null) => {
+    const clean = (username || "").trim();
+    if (!clean) return false;
+    const snap = await db
+      .collection(MASJIDS_COLLECTION)
+      .where("username", "==", clean)
+      .limit(2)
+      .get();
+    if (snap.empty) return true;
+    if (!excludeUid) return false;
+    return snap.docs.every((doc) => doc.id === excludeUid);
+  },
+
+  // Resolve username or email to email address
+  resolveEmailFromIdentifier: async (identifier) => {
+    const clean = (identifier || "").trim();
+    if (!clean) {
+      throw new Error("Please enter your username or email.");
+    }
+    if (clean.includes("@")) {
+      return clean;
+    }
+    const snap = await db
+      .collection(MASJIDS_COLLECTION)
+      .where("username", "==", clean)
+      .limit(1)
+      .get();
+    if (snap.empty) {
+      throw new Error("No masjid account found with that username.");
+    }
+    const data = snap.docs[0].data();
+    if (!data.email) {
+      throw new Error("This masjid account does not have an email configured.");
+    }
+    return data.email;
+  },
+
+  // Login with username or email & password
+  loginWithIdentifier: async (identifier, password, remember = true) => {
+    const persistence = remember
+      ? firebase.auth.Auth.Persistence.LOCAL
+      : firebase.auth.Auth.Persistence.SESSION;
+    await auth.setPersistence(persistence);
+    const email = await window.namazService.resolveEmailFromIdentifier(identifier);
+    return await auth.signInWithEmailAndPassword(email, password);
+  },
+
+  // Backward-compatible alias
+  loginWithEmail: async (email, password) => {
+    return await auth.signInWithEmailAndPassword(email, password);
+  },
+
+  // Sign up with email & password plus full masjid profile
+  signupWithEmail: async (email, password, profile) => {
+    const isAvailable = await window.namazService.checkUsernameAvailable(profile.username);
+    if (!isAvailable) {
+      throw new Error("Username is already taken. Please choose another one.");
+    }
+
+    const userCred = await auth.createUserWithEmailAndPassword(email, password);
+    const uid = userCred.user.uid;
+
+    try {
+      await userCred.user.updateProfile({ displayName: profile.username });
+      await db.collection(MASJIDS_COLLECTION).doc(uid).set({
+        userId: uid, // Required by firestore.rules
+        email: profile.email.trim(),
+        mobileno: (profile.mobileno || "").trim(),
+        email2: (profile.email2 || "").trim(),
+        mobileno2: (profile.mobileno2 || "").trim(),
+        username: profile.username.trim(),
+        masjidname: profile.masjidname.trim(),
+        address: profile.address.trim(),
+        city: profile.city.trim(),
+        zipcode: profile.zipcode.trim(),
+        state: profile.state.trim(),
+        addresslink: profile.addresslink.trim(),
+        forladies: profile.forladies || "No",
+        fajr: "",
+        zohar: "",
+        asr: "",
+        maghrib: "",
+        isha: "",
+        juma: "",
+        createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+      });
+    } catch (err) {
+      // Roll back auth user if Firestore write fails
+      try {
+        await userCred.user.delete();
+      } catch (_) {
+        // Ignore rollback failure
+      }
+      throw err;
+    }
+
+    return userCred;
+  },
+
+  // Send password reset email (supports email or username)
+  sendPasswordReset: async (identifier) => {
+    const email = await window.namazService.resolveEmailFromIdentifier(identifier);
+    return await auth.sendPasswordResetEmail(email);
+  },
+
+  // Get current authenticated user
+  getCurrentUser: () => auth.currentUser,
+
+  // Observe auth state changes
+  onAuthStateChanged: (callback) => auth.onAuthStateChanged(callback),
+
+  // Load masjid profile
+  getMasjidProfile: async (uid) => {
+    const docSnap = await db.collection(MASJIDS_COLLECTION).doc(uid).get();
+    if (docSnap.exists) {
+      return { id: docSnap.id, ...docSnap.data() };
+    }
+    return null;
+  },
+
+  // Save masjid prayer timings
+  saveMasjidTimings: async (uid, timings) => {
+    const ref = db.collection(MASJIDS_COLLECTION).doc(uid);
+    return await ref.update({
+      fajr: timings.fajr || "",
+      zohar: timings.zohar || "",
+      asr: timings.asr || "",
+      maghrib: timings.maghrib || "",
+      isha: timings.isha || "",
+      juma: timings.juma || "",
+      updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+    });
+  },
+
+  // Update masjid profile details
+  updateMasjidProfile: async (uid, profile) => {
+    const isAvailable = await window.namazService.checkUsernameAvailable(profile.username, uid);
+    if (!isAvailable) {
+      throw new Error("Username is already taken. Please choose another one.");
+    }
+
+    const user = auth.currentUser;
+    if (user && user.uid === uid && profile.username) {
+      await user.updateProfile({ displayName: profile.username.trim() });
+    }
+
+    const ref = db.collection(MASJIDS_COLLECTION).doc(uid);
+    return await ref.update({
+      mobileno: (profile.mobileno || "").trim(),
+      email2: (profile.email2 || "").trim(),
+      mobileno2: (profile.mobileno2 || "").trim(),
+      username: profile.username.trim(),
+      masjidname: profile.masjidname.trim(),
+      address: profile.address.trim(),
+      city: profile.city.trim(),
+      zipcode: profile.zipcode.trim(),
+      state: profile.state.trim(),
+      addresslink: profile.addresslink.trim(),
+      forladies: profile.forladies || "No",
+      updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+    });
+  },
+
+  // Fetch all masjids for public directory
+  getAllMasjids: async () => {
+    const snap = await db.collection(MASJIDS_COLLECTION).get();
+    const list = [];
+    snap.forEach((doc) => {
+      list.push({ id: doc.id, ...doc.data() });
+    });
+    list.sort((a, b) => (a.masjidname || "").localeCompare(b.masjidname || ""));
+    return list;
+  },
+
+  // Logout
+  logoutUser: () => auth.signOut()
+};

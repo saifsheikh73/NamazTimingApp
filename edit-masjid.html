@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Edit Masjid Details - Jamaat Timings</title>
+  <link rel="icon" type="image/png" href="images/icons/favicon.ico"/>
+  <link rel="stylesheet" type="text/css" href="fonts/font-awesome-4.7.0/css/font-awesome.min.css">
+  <link rel="stylesheet" type="text/css" href="css/app.css">
+</head>
+<body>
+  <nav class="app-navbar">
+    <div class="navbar-inner">
+      <a href="index.html" class="brand">
+        <span class="brand-icon"><i class="fa fa-moon-o"></i></span>
+        <span>Jamaat Timings</span>
+      </a>
+      <div class="nav-links">
+        <a href="dashboard.html" class="nav-link"><i class="fa fa-tachometer"></i> Dashboard</a>
+        <a href="edit-masjid.html" class="nav-link active"><i class="fa fa-pencil"></i> Edit Masjid Details</a>
+        <a href="view-data.html" class="nav-link"><i class="fa fa-table"></i> Public Directory</a>
+        <button type="button" id="logoutBtn" class="btn-app btn-danger-app btn-sm-app">
+          <i class="fa fa-sign-out"></i> Logout
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <main class="page-container" style="max-width:860px;">
+    <div style="margin-bottom:1.25rem;">
+      <a href="dashboard.html" class="btn-app btn-outline-app btn-sm-app">
+        <i class="fa fa-arrow-left"></i> Back to Dashboard
+      </a>
+    </div>
+
+    <div class="card-app">
+      <div class="card-header-app">
+        <h1 class="card-title-app"><i class="fa fa-pencil"></i> Edit Masjid Details</h1>
+        <button type="button" id="sendResetBtn" class="btn-app btn-outline-app btn-sm-app">
+          <i class="fa fa-key"></i> Send Password Reset Email
+        </button>
+      </div>
+      <div class="card-body-app">
+        <div id="editAlert"></div>
+
+        <form id="editMasjidForm">
+          <div class="form-grid">
+            <div class="form-group-app">
+              <label class="form-label-app" for="email">Primary Email</label>
+              <input class="form-control-app" type="email" id="email" disabled>
+              <span class="form-hint">Primary login email</span>
+            </div>
+
+            <div class="form-group-app">
+              <label class="form-label-app" for="mobileno">Primary Mobile No. <span class="req">*</span></label>
+              <input class="form-control-app" type="tel" id="mobileno" required>
+            </div>
+
+            <div class="form-group-app">
+              <label class="form-label-app" for="email2">Secondary Email</label>
+              <input class="form-control-app" type="email" id="email2">
+            </div>
+
+            <div class="form-group-app">
+              <label class="form-label-app" for="mobileno2">Secondary Mobile No.</label>
+              <input class="form-control-app" type="tel" id="mobileno2">
+            </div>
+
+            <div class="form-group-app">
+              <label class="form-label-app" for="username">Username <span class="req">*</span></label>
+              <input class="form-control-app" type="text" id="username" required>
+              <span class="form-hint" id="usernameStatus"></span>
+            </div>
+
+            <div class="form-group-app">
+              <label class="form-label-app" for="forladies">Space for Masturaat <span class="req">*</span></label>
+              <select class="form-control-app" id="forladies" required>
+                <option value="No">No</option>
+                <option value="Yes">Yes</option>
+              </select>
+            </div>
+
+            <div class="form-group-app col-span-2">
+              <label class="form-label-app" for="masjidname">Masjid Name <span class="req">*</span></label>
+              <input class="form-control-app" type="text" id="masjidname" required>
+            </div>
+
+            <div class="form-group-app col-span-2">
+              <label class="form-label-app" for="address">Masjid Address <span class="req">*</span></label>
+              <input class="form-control-app" type="text" id="address" required>
+            </div>
+
+            <div class="form-group-app">
+              <label class="form-label-app" for="city">City <span class="req">*</span></label>
+              <input class="form-control-app" type="text" id="city" required>
+            </div>
+
+            <div class="form-group-app">
+              <label class="form-label-app" for="zipcode">Zipcode <span class="req">*</span></label>
+              <input class="form-control-app" type="text" id="zipcode" required>
+            </div>
+
+            <div class="form-group-app">
+              <label class="form-label-app" for="state">State <span class="req">*</span></label>
+              <input class="form-control-app" type="text" id="state" required>
+            </div>
+
+            <div class="form-group-app">
+              <label class="form-label-app" for="addresslink">Google Maps Link <span class="req">*</span></label>
+              <input class="form-control-app" type="url" id="addresslink" required>
+            </div>
+          </div>
+
+          <div style="margin-top:1.5rem; display:flex; gap:0.85rem; flex-wrap:wrap;">
+            <button type="submit" id="saveProfileBtn" class="btn-app btn-primary-app">
+              <i class="fa fa-save"></i> Save Changes
+            </button>
+            <a href="dashboard.html" class="btn-app btn-outline-app">Cancel</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </main>
+
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <script src="js/firebase-config.js"></script>
+  <script src="js/app-service.js"></script>
+  <script>
+    let currentUser = null;
+    let usernameCheckTimer = null;
+    let isUsernameValid = true;
+
+    const usernameInput = document.getElementById("username");
+    const usernameStatus = document.getElementById("usernameStatus");
+
+    usernameInput.addEventListener("input", function() {
+      const val = usernameInput.value.trim();
+      clearTimeout(usernameCheckTimer);
+      if (!val) {
+        usernameStatus.textContent = "";
+        isUsernameValid = false;
+        return;
+      }
+      usernameCheckTimer = setTimeout(async () => {
+        try {
+          const available = await namazService.checkUsernameAvailable(val, currentUser?.uid);
+          isUsernameValid = available;
+          usernameStatus.textContent = available ? "Username is available" : "User Name Already Exists";
+          usernameStatus.className = `form-hint ${available ? "success" : "error"}`;
+        } catch (_) {
+          isUsernameValid = true;
+        }
+      }, 350);
+    });
+
+    namazService.onAuthStateChanged(async function(user) {
+      if (!user) {
+        window.location.href = "login.html";
+        return;
+      }
+      currentUser = user;
+      try {
+        const profile = await namazService.getMasjidProfile(user.uid);
+        if (!profile) {
+          appUI.showAlert("editAlert", "Could not load Masjid profile.", "error");
+          return;
+        }
+        document.getElementById("email").value = profile.email || user.email || "";
+        document.getElementById("mobileno").value = profile.mobileno || "";
+        document.getElementById("email2").value = profile.email2 || "";
+        document.getElementById("mobileno2").value = profile.mobileno2 || "";
+        document.getElementById("username").value = profile.username || "";
+        document.getElementById("forladies").value =
+          String(profile.forladies || "").toLowerCase() === "yes" ? "Yes" : "No";
+        document.getElementById("masjidname").value = profile.masjidname || "";
+        document.getElementById("address").value = profile.address || "";
+        document.getElementById("city").value = profile.city || "";
+        document.getElementById("zipcode").value = profile.zipcode || "";
+        document.getElementById("state").value = profile.state || "";
+        document.getElementById("addresslink").value = profile.addresslink || "";
+      } catch (err) {
+        appUI.showAlert("editAlert", "Error loading profile: " + err.message, "error");
+      }
+    });
+
+    document.getElementById("editMasjidForm").addEventListener("submit", async function(e) {
+      e.preventDefault();
+      if (!currentUser) return;
+      appUI.clearAlert("editAlert");
+
+      if (!isUsernameValid) {
+        appUI.showAlert("editAlert", "Username is already taken. Please choose another one.");
+        return;
+      }
+
+      const saveBtn = document.getElementById("saveProfileBtn");
+      appUI.setButtonLoading(saveBtn, true, "Saving...");
+
+      const updated = {
+        mobileno: document.getElementById("mobileno").value.trim(),
+        email2: document.getElementById("email2").value.trim(),
+        mobileno2: document.getElementById("mobileno2").value.trim(),
+        username: document.getElementById("username").value.trim(),
+        forladies: document.getElementById("forladies").value,
+        masjidname: document.getElementById("masjidname").value.trim(),
+        address: document.getElementById("address").value.trim(),
+        city: document.getElementById("city").value.trim(),
+        zipcode: document.getElementById("zipcode").value.trim(),
+        state: document.getElementById("state").value.trim(),
+        addresslink: document.getElementById("addresslink").value.trim()
+      };
+
+      try {
+        await namazService.updateMasjidProfile(currentUser.uid, updated);
+        appUI.showToast("Masjid details updated successfully!", "success");
+        appUI.showAlert("editAlert", "Masjid details saved successfully.", "success");
+      } catch (err) {
+        appUI.showAlert("editAlert", "Error updating details: " + err.message, "error");
+      } finally {
+        appUI.setButtonLoading(saveBtn, false);
+      }
+    });
+
+    document.getElementById("sendResetBtn").addEventListener("click", async function() {
+      if (!currentUser || !currentUser.email) return;
+      const btn = document.getElementById("sendResetBtn");
+      appUI.setButtonLoading(btn, true, "Sending...");
+      try {
+        await namazService.sendPasswordReset(currentUser.email);
+        appUI.showToast("Password reset email sent to " + currentUser.email, "success");
+      } catch (err) {
+        appUI.showToast("Error: " + err.message, "error");
+      } finally {
+        appUI.setButtonLoading(btn, false);
+      }
+    });
+
+    document.getElementById("logoutBtn").addEventListener("click", async function() {
+      await namazService.logoutUser();
+      window.location.href = "login.html";
+    });
+  </script>
+</body>
+</html>

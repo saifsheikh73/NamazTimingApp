@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Masjid Jamaat Timings</title>
+  <link rel="icon" type="image/png" href="images/icons/favicon.ico"/>
+  <link rel="stylesheet" type="text/css" href="fonts/font-awesome-4.7.0/css/font-awesome.min.css">
+  <link rel="stylesheet" type="text/css" href="css/app.css">
+</head>
+<body>
+  <nav class="app-navbar">
+    <div class="navbar-inner">
+      <a href="index.html" class="brand">
+        <span class="brand-icon"><i class="fa fa-moon-o"></i></span>
+        <span>Jamaat Timings</span>
+      </a>
+      <div class="nav-links" id="navLinks">
+        <a href="view-data.html" class="nav-link"><i class="fa fa-clock-o"></i> Jamaat Timings</a>
+        <a href="login.html" class="nav-link" id="navLogin"><i class="fa fa-sign-in"></i> Masjid Login</a>
+        <a href="signup.html" class="btn-app btn-primary-app btn-sm-app" id="navSignup"><i class="fa fa-plus-circle"></i> Register Masjid</a>
+        <a href="dashboard.html" class="btn-app btn-primary-app btn-sm-app" id="navDashboard" style="display:none;"><i class="fa fa-tachometer"></i> Dashboard</a>
+      </div>
+    </div>
+  </nav>
+
+  <section class="hero-section">
+    <div class="hero-inner">
+      <div>
+        <div class="hero-badge">
+          <i class="fa fa-check-circle"></i> Live Masjid Prayer Directory
+        </div>
+        <h1 class="hero-title">Find Accurate Jamaat Timings Near You</h1>
+        <p class="hero-subtitle">
+          Browse daily Salah and Juma timings updated directly by local Masjids, check Masturaat facilities, and get instant map directions.
+        </p>
+        <div class="hero-actions">
+          <a href="view-data.html" class="btn-app btn-accent-app btn-lg-app">
+            <i class="fa fa-clock-o"></i> View Jamaat Timings
+          </a>
+          <a href="login.html" class="btn-app btn-outline-app btn-lg-app" style="background:rgba(255,255,255,0.12); color:#fff; border-color:rgba(255,255,255,0.28);">
+            <i class="fa fa-sign-in"></i> Masjid Login
+          </a>
+          <a href="signup.html" class="btn-app btn-outline-app btn-lg-app" style="background:rgba(255,255,255,0.06); color:#fff; border-color:rgba(255,255,255,0.22);">
+            <i class="fa fa-user-plus"></i> Masjid Sign Up
+          </a>
+        </div>
+      </div>
+
+      <div class="hero-card">
+        <h2 class="hero-card-title"><i class="fa fa-compass"></i> How It Works</h2>
+        <ul class="feature-list">
+          <li>
+            <i class="fa fa-search"></i>
+            <span><strong>For Community Members:</strong> Search masjids by name, area, city, or zipcode and view live Fajr, Zohar, Asr, Maghrib, Isha &amp; Juma timings without logging in.</span>
+          </li>
+          <li>
+            <i class="fa fa-lock"></i>
+            <span><strong>For Masjid Admins:</strong> Register your masjid once and update prayer timings anytime with a secure lock/unlock dashboard.</span>
+          </li>
+          <li>
+            <i class="fa fa-map-marker"></i>
+            <span><strong>Directions &amp; Facilities:</strong> One-click Google Maps directions and clear Masturaat prayer space indicators.</span>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <main class="page-container">
+    <div class="card-app">
+      <div class="card-header-app">
+        <h2 class="card-title-app"><i class="fa fa-bolt"></i> Quick Actions</h2>
+      </div>
+      <div class="card-body-app">
+        <div class="form-grid-3">
+          <a href="view-data.html" class="prayer-tile" style="text-decoration:none;">
+            <span class="prayer-name"><i class="fa fa-table"></i> Public Directory</span>
+            <span class="prayer-time" style="font-size:1.15rem;">Browse All Masjids</span>
+            <span class="form-hint">Search timings, addresses &amp; Masturaat space</span>
+          </a>
+          <a href="https://www.google.com/maps/search/masjid+near+me" target="_blank" rel="noopener noreferrer" class="prayer-tile" style="text-decoration:none;">
+            <span class="prayer-name"><i class="fa fa-map-marker"></i> Nearby</span>
+            <span class="prayer-time" style="font-size:1.15rem;">Masjid Near Me</span>
+            <span class="form-hint">Open Google Maps search for nearby Masjids</span>
+          </a>
+          <a href="login.html" class="prayer-tile juma" style="text-decoration:none;" id="quickAdminTile">
+            <span class="prayer-name"><i class="fa fa-cog"></i> Masjid Portal</span>
+            <span class="prayer-time" style="font-size:1.15rem;" id="quickAdminLabel">Manage Your Masjid</span>
+            <span class="form-hint">Update Jamaat timings &amp; masjid details</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <script src="js/firebase-config.js"></script>
+  <script src="js/app-service.js"></script>
+  <script>
+    namazService.onAuthStateChanged(function(user) {
+      const navLogin = document.getElementById("navLogin");
+      const navSignup = document.getElementById("navSignup");
+      const navDashboard = document.getElementById("navDashboard");
+      const quickAdminTile = document.getElementById("quickAdminTile");
+      const quickAdminLabel = document.getElementById("quickAdminLabel");
+
+      if (user) {
+        if (navLogin) navLogin.style.display = "none";
+        if (navSignup) navSignup.style.display = "none";
+        if (navDashboard) navDashboard.style.display = "inline-flex";
+        if (quickAdminTile) quickAdminTile.href = "dashboard.html";
+        if (quickAdminLabel) quickAdminLabel.textContent = "Open Dashboard";
+      } else {
+        if (navLogin) navLogin.style.display = "inline-flex";
+        if (navSignup) navSignup.style.display = "inline-flex";
+        if (navDashboard) navDashboard.style.display = "none";
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Jamaat Timings Directory</title>
+  <link rel="icon" type="image/png" href="images/icons/favicon.ico"/>
+  <link rel="stylesheet" type="text/css" href="fonts/font-awesome-4.7.0/css/font-awesome.min.css">
+  <link rel="stylesheet" type="text/css" href="css/app.css">
+</head>
+<body>
+  <nav class="app-navbar">
+    <div class="navbar-inner">
+      <a href="index.html" class="brand">
+        <span class="brand-icon"><i class="fa fa-moon-o"></i></span>
+        <span>Jamaat Timings</span>
+      </a>
+      <div class="nav-links">
+        <a href="index.html" class="nav-link"><i class="fa fa-home"></i> Home</a>
+        <a href="view-data.html" class="nav-link active"><i class="fa fa-table"></i> Jamaat Timings</a>
+        <a href="https://www.google.com/maps/search/masjid+near+me" target="_blank" rel="noopener noreferrer" class="nav-link">
+          <i class="fa fa-map-marker"></i> Masjid Near Me
+        </a>
+        <a href="login.html" class="btn-app btn-outline-app btn-sm-app" id="navLogin">Masjid Login</a>
+        <a href="signup.html" class="btn-app btn-primary-app btn-sm-app" id="navSignup">Sign Up</a>
+        <a href="dashboard.html" class="btn-app btn-primary-app btn-sm-app" id="navDashboard" style="display:none;">
+          <i class="fa fa-tachometer"></i> Dashboard
+        </a>
+        <button type="button" class="btn-app btn-danger-app btn-sm-app" id="navLogout" style="display:none;">
+          <i class="fa fa-sign-out"></i> Logout
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <main class="page-container">
+    <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:1rem; margin-bottom:1.5rem;">
+      <div>
+        <h1 style="margin:0; font-size:1.75rem; font-weight:800; letter-spacing:-0.02em;">
+          Jamaat Timing List by Masjid
+        </h1>
+        <p style="margin:0.25rem 0 0; color:var(--text-muted); font-size:0.94rem;">
+          Search by Masjid name, address, city, or zipcode.
+        </p>
+      </div>
+      <div id="masjidCountBadge" class="badge-app badge-yes" style="font-size:0.85rem; padding:0.4rem 0.9rem;">
+        Loading...
+      </div>
+    </div>
+
+    <div class="card-app">
+      <div class="card-body-app" style="padding-bottom:0.75rem;">
+        <div class="toolbar-app">
+          <div class="search-box">
+            <i class="fa fa-search"></i>
+            <input type="text" id="searchInput" class="form-control-app" placeholder="Search by Masjid name, address, city, or zipcode...">
+          </div>
+          <select id="masturaatFilter" class="form-control-app" style="width:auto; min-width:190px;">
+            <option value="all">Masturaat Space: All</option>
+            <option value="yes">Masturaat Space: Yes</option>
+            <option value="no">Masturaat Space: No</option>
+          </select>
+          <button type="button" id="refreshBtn" class="btn-app btn-outline-app btn-sm-app">
+            <i class="fa fa-refresh"></i> Refresh
+          </button>
+        </div>
+      </div>
+
+      <div id="directoryAlert" style="padding:0 1.5rem;"></div>
+
+      <div class="table-wrap desktop-only-table">
+        <table class="table-app">
+          <thead>
+            <tr>
+              <th>Masjid</th>
+              <th>Address</th>
+              <th>Map</th>
+              <th>Masturaat</th>
+              <th>Fajr</th>
+              <th>Zohar</th>
+              <th>Asr</th>
+              <th>Maghrib</th>
+              <th>Isha</th>
+              <th>Juma</th>
+              <th>Last Updated</th>
+            </tr>
+          </thead>
+          <tbody id="masjidTableBody">
+            <tr>
+              <td colspan="11" class="empty-state">
+                <i class="fa fa-spinner fa-spin"></i>
+                <div>Loading Masjid timings...</div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div id="masjidMobileCards" class="mobile-only-cards">
+        <div class="empty-state">
+          <i class="fa fa-spinner fa-spin"></i>
+          <div>Loading Masjid timings...</div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <script src="js/firebase-config.js"></script>
+  <script src="js/app-service.js"></script>
+  <script>
+    let allMasjids = [];
+
+    namazService.onAuthStateChanged(function(user) {
+      const navLogin = document.getElementById("navLogin");
+      const navSignup = document.getElementById("navSignup");
+      const navDashboard = document.getElementById("navDashboard");
+      const navLogout = document.getElementById("navLogout");
+
+      if (user) {
+        navLogin.style.display = "none";
+        navSignup.style.display = "none";
+        navDashboard.style.display = "inline-flex";
+        navLogout.style.display = "inline-flex";
+      } else {
+        navLogin.style.display = "inline-flex";
+        navSignup.style.display = "inline-flex";
+        navDashboard.style.display = "none";
+        navLogout.style.display = "none";
+      }
+    });
+
+    document.getElementById("navLogout").addEventListener("click", async function() {
+      await namazService.logoutUser();
+      window.location.reload();
+    });
+
+    function renderMasjids() {
+      const tbody = document.getElementById("masjidTableBody");
+      const mobileCards = document.getElementById("masjidMobileCards");
+      const query = document.getElementById("searchInput").value.trim().toLowerCase();
+      const masturaatFilter = document.getElementById("masturaatFilter").value;
+      const countBadge = document.getElementById("masjidCountBadge");
+
+      const filtered = allMasjids.filter((m) => {
+        const isYes = String(m.forladies || "").toLowerCase() === "yes";
+        if (masturaatFilter === "yes" && !isYes) return false;
+        if (masturaatFilter === "no" && isYes) return false;
+
+        if (!query) return true;
+        const searchable = [
+          m.masjidname,
+          m.address,
+          m.city,
+          m.zipcode,
+          m.state,
+          m.username
+        ]
+          .filter(Boolean)
+          .join(" ")
+          .toLowerCase();
+        return searchable.includes(query);
+      });
+
+      countBadge.textContent = `${filtered.length} Masjid${filtered.length === 1 ? "" : "s"}`;
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="11" class="empty-state">
+              <i class="fa fa-search"></i>
+              <div>No masjids matched your search.</div>
+            </td>
+          </tr>
+        `;
+        if (mobileCards) {
+          mobileCards.innerHTML = `
+            <div class="empty-state">
+              <i class="fa fa-search"></i>
+              <div>No masjids matched your search.</div>
+            </div>
+          `;
+        }
+        return;
+      }
+
+      tbody.innerHTML = filtered
+        .map((m) => {
+          const fullAddress = [m.address, m.city, m.zipcode, m.state]
+            .filter(Boolean)
+            .join(", ");
+          const safeMap = appUI.safeUrl(m.addresslink);
+          const isYes = String(m.forladies || "").toLowerCase() === "yes";
+          const updated = appUI.formatTimestamp(m.updatedAt || m.createdAt);
+
+          return `
+            <tr>
+              <td><strong>${appUI.escapeHtml(m.masjidname || "Unnamed Masjid")}</strong></td>
+              <td>${appUI.escapeHtml(fullAddress || "--")}</td>
+              <td>
+                ${
+                  safeMap
+                    ? `<a href="${appUI.escapeHtml(safeMap)}" target="_blank" rel="noopener noreferrer" class="btn-app btn-outline-app btn-sm-app"><i class="fa fa-map-marker"></i> Directions</a>`
+                    : "--"
+                }
+              </td>
+              <td>
+                <span class="badge-app ${isYes ? "badge-yes" : "badge-no"}">
+                  ${isYes ? "Yes" : "No"}
+                </span>
+              </td>
+              <td><span class="time-pill">${appUI.escapeHtml(appUI.formatTime12h(m.fajr))}</span></td>
+              <td><span class="time-pill">${appUI.escapeHtml(appUI.formatTime12h(m.zohar))}</span></td>
+              <td><span class="time-pill">${appUI.escapeHtml(appUI.formatTime12h(m.asr))}</span></td>
+              <td><span class="time-pill">${appUI.escapeHtml(appUI.formatTime12h(m.maghrib))}</span></td>
+              <td><span class="time-pill">${appUI.escapeHtml(appUI.formatTime12h(m.isha))}</span></td>
+              <td><span class="time-pill" style="background:var(--accent-light); color:#8d6819;">${appUI.escapeHtml(appUI.formatTime12h(m.juma))}</span></td>
+              <td style="white-space:nowrap; color:var(--text-muted); font-size:0.84rem;">${appUI.escapeHtml(updated)}</td>
+            </tr>
+          `;
+        })
+        .join("");
+
+      if (mobileCards) {
+        mobileCards.innerHTML = filtered
+          .map((m) => {
+            const fullAddress = [m.address, m.city, m.zipcode, m.state]
+              .filter(Boolean)
+              .join(", ");
+            const safeMap = appUI.safeUrl(m.addresslink);
+            const isYes = String(m.forladies || "").toLowerCase() === "yes";
+            const updated = appUI.formatTimestamp(m.updatedAt || m.createdAt);
+
+            return `
+              <article class="masjid-mobile-card">
+                <div class="masjid-mobile-head">
+                  <div>
+                    <h2 class="masjid-mobile-name">${appUI.escapeHtml(m.masjidname || "Unnamed Masjid")}</h2>
+                    <p class="masjid-mobile-addr">${appUI.escapeHtml(fullAddress || "--")}</p>
+                  </div>
+                  <span class="badge-app ${isYes ? "badge-yes" : "badge-no"}" style="flex-shrink:0;">
+                    Masturaat: ${isYes ? "Yes" : "No"}
+                  </span>
+                </div>
+                <div class="masjid-mobile-times">
+                  <div class="masjid-mobile-time-box">
+                    <span class="masjid-mobile-time-label">Fajr</span>
+                    <span class="masjid-mobile-time-val">${appUI.escapeHtml(appUI.formatTime12h(m.fajr))}</span>
+                  </div>
+                  <div class="masjid-mobile-time-box">
+                    <span class="masjid-mobile-time-label">Zohar</span>
+                    <span class="masjid-mobile-time-val">${appUI.escapeHtml(appUI.formatTime12h(m.zohar))}</span>
+                  </div>
+                  <div class="masjid-mobile-time-box">
+                    <span class="masjid-mobile-time-label">Asr</span>
+                    <span class="masjid-mobile-time-val">${appUI.escapeHtml(appUI.formatTime12h(m.asr))}</span>
+                  </div>
+                  <div class="masjid-mobile-time-box">
+                    <span class="masjid-mobile-time-label">Maghrib</span>
+                    <span class="masjid-mobile-time-val">${appUI.escapeHtml(appUI.formatTime12h(m.maghrib))}</span>
+                  </div>
+                  <div class="masjid-mobile-time-box">
+                    <span class="masjid-mobile-time-label">Isha</span>
+                    <span class="masjid-mobile-time-val">${appUI.escapeHtml(appUI.formatTime12h(m.isha))}</span>
+                  </div>
+                  <div class="masjid-mobile-time-box juma">
+                    <span class="masjid-mobile-time-label">Juma</span>
+                    <span class="masjid-mobile-time-val">${appUI.escapeHtml(appUI.formatTime12h(m.juma))}</span>
+                  </div>
+                </div>
+                <div class="masjid-mobile-foot">
+                  <span>Updated: ${appUI.escapeHtml(updated)}</span>
+                  ${
+                    safeMap
+                      ? `<a href="${appUI.escapeHtml(safeMap)}" target="_blank" rel="noopener noreferrer" class="btn-app btn-outline-app btn-sm-app"><i class="fa fa-map-marker"></i> Directions</a>`
+                      : ""
+                  }
+                </div>
+              </article>
+            `;
+          })
+          .join("");
+      }
+    }
+
+    async function loadMasjids() {
+      appUI.clearAlert("directoryAlert");
+      const refreshBtn = document.getElementById("refreshBtn");
+      appUI.setButtonLoading(refreshBtn, true, "Loading...");
+      try {
+        allMasjids = await namazService.getAllMasjids();
+        renderMasjids();
+      } catch (err) {
+        appUI.showAlert("directoryAlert", "Failed to load masjid list: " + err.message, "error");
+      } finally {
+        appUI.setButtonLoading(refreshBtn, false);
+      }
+    }
+
+    document.getElementById("searchInput").addEventListener("input", renderMasjids);
+    document.getElementById("masturaatFilter").addEventListener("change", renderMasjids);
+    document.getElementById("refreshBtn").addEventListener("click", loadMasjids);
+
+    document.addEventListener("DOMContentLoaded", loadMasjids);
+  </script>
+</body>
+</html>

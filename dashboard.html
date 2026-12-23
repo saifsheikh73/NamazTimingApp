@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Masjid Dashboard - Jamaat Timings</title>
+  <link rel="icon" type="image/png" href="images/icons/favicon.ico"/>
+  <link rel="stylesheet" type="text/css" href="fonts/font-awesome-4.7.0/css/font-awesome.min.css">
+  <link rel="stylesheet" type="text/css" href="css/app.css">
+</head>
+<body>
+  <nav class="app-navbar">
+    <div class="navbar-inner">
+      <a href="index.html" class="brand">
+        <span class="brand-icon"><i class="fa fa-moon-o"></i></span>
+        <span>Jamaat Timings</span>
+      </a>
+      <div class="nav-links">
+        <a href="dashboard.html" class="nav-link active"><i class="fa fa-tachometer"></i> Dashboard</a>
+        <a href="edit-masjid.html" class="nav-link"><i class="fa fa-pencil"></i> Edit Masjid Details</a>
+        <a href="view-data.html" class="nav-link"><i class="fa fa-table"></i> Public Directory</a>
+        <button type="button" id="logoutBtn" class="btn-app btn-danger-app btn-sm-app">
+          <i class="fa fa-sign-out"></i> Logout
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <main class="page-container">
+    <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:0.85rem; margin-bottom:1.25rem;">
+      <div style="min-width:0; flex:1 1 220px;">
+        <h1 style="margin:0; font-size:clamp(1.3rem, 4vw, 1.65rem); font-weight:800; letter-spacing:-0.02em; overflow-wrap:anywhere;">
+          Welcome, <span id="usernameDisplay">Masjid</span>
+        </h1>
+        <p style="margin:0.25rem 0 0; color:var(--text-muted); font-size:0.9rem;">
+          Manage your Masjid profile and daily Jamaat timings.
+        </p>
+      </div>
+      <div style="display:flex; gap:0.55rem; flex-wrap:wrap;">
+        <a href="edit-masjid.html" class="btn-app btn-outline-app btn-sm-app">
+          <i class="fa fa-pencil"></i> Edit Details
+        </a>
+        <a href="view-data.html" class="btn-app btn-primary-app btn-sm-app">
+          <i class="fa fa-external-link"></i> Public List
+        </a>
+      </div>
+    </div>
+
+    <div id="dashboardAlert"></div>
+
+    <div class="dash-grid">
+      <!-- Masjid Profile Summary -->
+      <aside class="card-app">
+        <div class="card-header-app">
+          <h2 class="card-title-app"><i class="fa fa-building-o"></i> Masjid Profile</h2>
+          <span class="badge-app badge-no" id="masturaatBadge">Masturaat: --</span>
+        </div>
+        <div class="card-body-app">
+          <div class="details-tile-grid">
+            <div class="detail-tile full">
+              <span class="detail-tile-label">Masjid Name</span>
+              <span class="detail-tile-value" id="masjidNameDisplay">Loading...</span>
+            </div>
+            <div class="detail-tile full">
+              <span class="detail-tile-label">Address</span>
+              <span class="detail-tile-value" id="masjidAddressDisplay">--</span>
+            </div>
+            <div class="detail-tile">
+              <span class="detail-tile-label">Username</span>
+              <span class="detail-tile-value" id="masjidUsernameTile">--</span>
+            </div>
+            <div class="detail-tile">
+              <span class="detail-tile-label">Masturaat Space</span>
+              <span class="detail-tile-value" id="masjidMasturaatTile">--</span>
+            </div>
+            <div class="detail-tile">
+              <span class="detail-tile-label">Primary Mobile</span>
+              <span class="detail-tile-value" id="masjidPhoneDisplay">--</span>
+            </div>
+            <div class="detail-tile">
+              <span class="detail-tile-label">Secondary Mobile</span>
+              <span class="detail-tile-value" id="masjidPhone2Display">--</span>
+            </div>
+            <div class="detail-tile">
+              <span class="detail-tile-label">Primary Email</span>
+              <span class="detail-tile-value" id="masjidEmailDisplay">--</span>
+            </div>
+            <div class="detail-tile">
+              <span class="detail-tile-label">Secondary Email</span>
+              <span class="detail-tile-value" id="masjidEmail2Display">--</span>
+            </div>
+            <div class="detail-tile">
+              <span class="detail-tile-label">Map Directions</span>
+              <span class="detail-tile-value" id="masjidMapDisplay">--</span>
+            </div>
+            <div class="detail-tile">
+              <span class="detail-tile-label">Last Updated</span>
+              <span class="detail-tile-value" id="lastUpdatedDisplay">--</span>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Prayer Timings Display & Lock/Unlock Editor -->
+      <div style="display:flex; flex-direction:column; gap:1.5rem;">
+        <section class="card-app">
+          <div class="card-header-app">
+            <h2 class="card-title-app"><i class="fa fa-clock-o"></i> Current Jamaat Timings</h2>
+          </div>
+          <div class="card-body-app">
+            <div class="prayer-grid">
+              <div class="prayer-tile">
+                <span class="prayer-name">Fajr</span>
+                <span class="prayer-time" id="fajrTime">--:--</span>
+              </div>
+              <div class="prayer-tile">
+                <span class="prayer-name">Zohar</span>
+                <span class="prayer-time" id="zoharTime">--:--</span>
+              </div>
+              <div class="prayer-tile">
+                <span class="prayer-name">Asr</span>
+                <span class="prayer-time" id="asrTime">--:--</span>
+              </div>
+              <div class="prayer-tile">
+                <span class="prayer-name">Maghrib</span>
+                <span class="prayer-time" id="maghribTime">--:--</span>
+              </div>
+              <div class="prayer-tile">
+                <span class="prayer-name">Isha</span>
+                <span class="prayer-time" id="ishaTime">--:--</span>
+              </div>
+              <div class="prayer-tile juma">
+                <span class="prayer-name">Juma</span>
+                <span class="prayer-time" id="jumaTime">--:--</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="card-app">
+          <div class="card-header-app">
+            <h2 class="card-title-app"><i class="fa fa-sliders"></i> Update Prayer Timings</h2>
+            <button type="button" class="btn-app btn-outline-app btn-sm-app" id="editTimingsBtn">
+              <i class="fa fa-lock" id="lockIcon"></i> <span id="editBtnText">Unlock to Edit</span>
+            </button>
+          </div>
+          <div class="card-body-app">
+            <form id="timingForm">
+              <div class="form-grid-3">
+                <div class="form-group-app">
+                  <label class="form-label-app" for="fajrInput">Fajr <span class="req">*</span></label>
+                  <div class="time-picker-field is-locked">
+                    <input class="form-control-app clock-time-input" type="text" id="fajrInput" name="fajr" data-label="Fajr" placeholder="Select time" readonly required disabled>
+                    <i class="fa fa-clock-o time-picker-icon"></i>
+                  </div>
+                </div>
+                <div class="form-group-app">
+                  <label class="form-label-app" for="zoharInput">Zohar <span class="req">*</span></label>
+                  <div class="time-picker-field is-locked">
+                    <input class="form-control-app clock-time-input" type="text" id="zoharInput" name="zohar" data-label="Zohar" placeholder="Select time" readonly required disabled>
+                    <i class="fa fa-clock-o time-picker-icon"></i>
+                  </div>
+                </div>
+                <div class="form-group-app">
+                  <label class="form-label-app" for="asrInput">Asr <span class="req">*</span></label>
+                  <div class="time-picker-field is-locked">
+                    <input class="form-control-app clock-time-input" type="text" id="asrInput" name="asr" data-label="Asr" placeholder="Select time" readonly required disabled>
+                    <i class="fa fa-clock-o time-picker-icon"></i>
+                  </div>
+                </div>
+                <div class="form-group-app">
+                  <label class="form-label-app" for="maghribInput">Maghrib <span class="req">*</span></label>
+                  <div class="time-picker-field is-locked">
+                    <input class="form-control-app clock-time-input" type="text" id="maghribInput" name="maghrib" data-label="Maghrib" placeholder="Select time" readonly required disabled>
+                    <i class="fa fa-clock-o time-picker-icon"></i>
+                  </div>
+                </div>
+                <div class="form-group-app">
+                  <label class="form-label-app" for="ishaInput">Isha <span class="req">*</span></label>
+                  <div class="time-picker-field is-locked">
+                    <input class="form-control-app clock-time-input" type="text" id="ishaInput" name="isha" data-label="Isha" placeholder="Select time" readonly required disabled>
+                    <i class="fa fa-clock-o time-picker-icon"></i>
+                  </div>
+                </div>
+                <div class="form-group-app">
+                  <label class="form-label-app" for="jumaInput">Juma <span class="req">*</span></label>
+                  <div class="time-picker-field is-locked">
+                    <input class="form-control-app clock-time-input" type="text" id="jumaInput" name="juma" data-label="Juma" placeholder="Select time" readonly required disabled>
+                    <i class="fa fa-clock-o time-picker-icon"></i>
+                  </div>
+                </div>
+              </div>
+
+              <div id="timingActions" style="display:none; margin-top:1.35rem; gap:0.75rem; flex-wrap:wrap;">
+                <button type="submit" class="btn-app btn-primary-app" id="updateTimingsBtn">
+                  <i class="fa fa-save"></i> Update Timings
+                </button>
+                <button type="button" class="btn-app btn-outline-app" id="cancelBtn">
+                  Cancel
+                </button>
+              </div>
+            </form>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <script src="js/firebase-config.js"></script>
+  <script src="js/app-service.js"></script>
+  <script src="js/clock-picker.js"></script>
+  <script>
+    let currentUser = null;
+    let currentProfile = null;
+    const timingFields = ["fajr", "zohar", "asr", "maghrib", "isha", "juma"];
+
+    function toggleTimingEdit(enable) {
+      const editBtn = document.getElementById("editTimingsBtn");
+      const actions = document.getElementById("timingActions");
+
+      timingFields.forEach((field) => {
+        const input = document.getElementById(field + "Input");
+        if (input) {
+          input.disabled = !enable;
+          const wrapper = input.closest(".time-picker-field");
+          if (wrapper) wrapper.classList.toggle("is-locked", !enable);
+        }
+      });
+
+      if (actions) {
+        actions.style.display = enable ? "flex" : "none";
+      }
+      if (editBtn) {
+        editBtn.style.display = enable ? "none" : "inline-flex";
+      }
+      if (!enable && currentProfile) {
+        populateTimings(currentProfile);
+      }
+    }
+
+    function populateTimings(profile) {
+      timingFields.forEach((field) => {
+        const displayEl = document.getElementById(field + "Time");
+        const inputEl = document.getElementById(field + "Input");
+        const raw = profile[field] || "";
+        if (displayEl) displayEl.textContent = appUI.formatTime12h(raw);
+        if (inputEl) inputEl.value = raw ? appUI.formatTime12h(raw) : "";
+      });
+    }
+
+    document.querySelectorAll(".clock-time-input").forEach((input) => {
+      input.addEventListener("click", function() {
+        if (this.disabled) return;
+        window.clockPicker.open(this, this.dataset.label || "");
+      });
+    });
+
+    function populateProfile(profile, user) {
+      currentProfile = profile;
+      const username = profile.username || user.displayName || user.email || "Masjid";
+      document.getElementById("usernameDisplay").textContent = username;
+      document.getElementById("masjidUsernameTile").textContent = username;
+      document.getElementById("masjidNameDisplay").textContent =
+        profile.masjidname || "Not set";
+
+      const fullAddress = [profile.address, profile.city, profile.zipcode, profile.state]
+        .filter(Boolean)
+        .join(", ");
+      document.getElementById("masjidAddressDisplay").textContent = fullAddress || "Not set";
+      document.getElementById("masjidEmailDisplay").textContent = profile.email || user.email || "--";
+      document.getElementById("masjidEmail2Display").textContent = profile.email2 || "--";
+      document.getElementById("masjidPhoneDisplay").textContent = profile.mobileno || "--";
+      document.getElementById("masjidPhone2Display").textContent = profile.mobileno2 || "--";
+      document.getElementById("lastUpdatedDisplay").textContent = appUI.formatTimestamp(
+        profile.updatedAt || profile.createdAt
+      );
+
+      const masturaatBadge = document.getElementById("masturaatBadge");
+      const isYes = String(profile.forladies || "").toLowerCase() === "yes";
+      masturaatBadge.textContent = `Masturaat: ${isYes ? "Yes" : "No"}`;
+      masturaatBadge.className = `badge-app ${isYes ? "badge-yes" : "badge-no"}`;
+      document.getElementById("masjidMasturaatTile").textContent = isYes ? "Yes" : "No";
+
+      const mapContainer = document.getElementById("masjidMapDisplay");
+      const safeMap = appUI.safeUrl(profile.addresslink);
+      if (safeMap) {
+        mapContainer.innerHTML = `<a href="${appUI.escapeHtml(safeMap)}" target="_blank" rel="noopener noreferrer"><i class="fa fa-map-marker"></i> Get Directions</a>`;
+      } else {
+        mapContainer.textContent = "Not provided";
+      }
+
+      populateTimings(profile);
+    }
+
+    namazService.onAuthStateChanged(async function(user) {
+      if (!user) {
+        window.location.href = "login.html";
+        return;
+      }
+      currentUser = user;
+      try {
+        const profile = await namazService.getMasjidProfile(user.uid);
+        if (profile) {
+          populateProfile(profile, user);
+        } else {
+          appUI.showAlert(
+            "dashboardAlert",
+            "Masjid profile not found in Firestore. Please complete your Masjid details.",
+            "info"
+          );
+        }
+      } catch (err) {
+        appUI.showAlert("dashboardAlert", "Error loading Masjid profile: " + err.message, "error");
+      }
+      toggleTimingEdit(false);
+    });
+
+    document.getElementById("editTimingsBtn").addEventListener("click", function() {
+      toggleTimingEdit(true);
+    });
+
+    document.getElementById("cancelBtn").addEventListener("click", function() {
+      toggleTimingEdit(false);
+    });
+
+    document.getElementById("timingForm").addEventListener("submit", async function(e) {
+      e.preventDefault();
+      if (!currentUser) return;
+
+      const updateBtn = document.getElementById("updateTimingsBtn");
+      appUI.setButtonLoading(updateBtn, true, "Saving...");
+
+      const timings = {};
+      for (const field of timingFields) {
+        const val = document.getElementById(field + "Input").value.trim();
+        if (!val) {
+          appUI.showToast(`Please select a time for ${field.toUpperCase()}.`, "error");
+          appUI.setButtonLoading(updateBtn, false);
+          return;
+        }
+        timings[field] = appUI.formatTime12h(val);
+      }
+
+      try {
+        await namazService.saveMasjidTimings(currentUser.uid, timings);
+        currentProfile = { ...(currentProfile || {}), ...timings, updatedAt: new Date() };
+        populateTimings(currentProfile);
+        document.getElementById("lastUpdatedDisplay").textContent = appUI.formatTimestamp(new Date());
+        toggleTimingEdit(false);
+        appUI.showToast("Prayer timings updated successfully!", "success");
+      } catch (err) {
+        appUI.showToast("Failed to update timings: " + err.message, "error");
+      } finally {
+        appUI.setButtonLoading(updateBtn, false);
+      }
+    });
+
+    document.getElementById("logoutBtn").addEventListener("click", async function() {
+      await namazService.logoutUser();
+      window.location.href = "login.html";
+    });
+  </script>
+</body>
+</html>
