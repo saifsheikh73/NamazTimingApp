@@ -59,10 +59,22 @@
         <span id="userWelcomeText">Welcome!</span>
       </div>
       <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+        <button type="button" id="filterFavoritesBtn" class="btn-app btn-outline-app btn-sm-app"><i class="fa fa-star-o"></i> Favorites Only</button>
+        <button type="button" id="enableNotifyBtn" class="btn-app btn-outline-app btn-sm-app"><i class="fa fa-bell-o"></i> Enable Alerts</button>
         <button type="button" id="filterMyCityBtn" class="btn-app btn-outline-app btn-sm-app">Filter My City</button>
         <button type="button" id="filterMyZipBtn" class="btn-app btn-outline-app btn-sm-app">Filter My Zipcode</button>
         <button type="button" id="clearAreaFilterBtn" class="btn-app btn-outline-app btn-sm-app">Show All</button>
       </div>
+    </div>
+
+    <div id="favoriteNotificationsBox" class="alert-app alert-success" style="display:none; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:0.75rem; margin-bottom:1.25rem;">
+      <div style="flex:1; min-width:240px;">
+        <div style="font-weight:700; margin-bottom:0.35rem;"><i class="fa fa-bell"></i> Updates from Your Favorite Masjids</div>
+        <ul id="favoriteNotificationsList" style="margin:0; padding-left:1.2rem; font-size:0.88rem;"></ul>
+      </div>
+      <button type="button" id="dismissNotificationsBtn" class="btn-app btn-outline-app btn-sm-app">
+        <i class="fa fa-check"></i> Mark as Read
+      </button>
     </div>
 
     <div class="card-app">
@@ -144,11 +156,15 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-  <script src="js/firebase-config.js?v=4"></script>
+  <script src="js/firebase-config.js?v=8"></script>
   <script src="js/app-service.js"></script>
   <script>
     let allMasjids = [];
+    let currentUser = null;
     let currentUserProfile = null;
+    let favoritesOnly = false;
+    let masjidsUnsubscribe = null;
+    let lastNotifiedKey = "";
 
     const nearMeModal = document.getElementById("nearMeModal");
     document.getElementById("nearMeBtn").addEventListener("click", function(e) {
@@ -192,19 +208,28 @@
         }
 
         if (info && info.role === "user" && info.profile) {
+          currentUser = user;
           currentUserProfile = info.profile;
           navUserProfile.style.display = "inline-flex";
           navDashboard.style.display = "none";
           document.getElementById("userWelcomeText").textContent =
             `Welcome, ${info.displayName} (${[info.profile.city, info.profile.zipcode].filter(Boolean).join(" - ")})`;
           banner.style.display = "flex";
+          updateNotifyButtonState();
+          checkFavoriteChanges();
+          renderMasjids();
         } else {
+          currentUser = null;
           navUserProfile.style.display = "none";
           navDashboard.style.display = "inline-flex";
           banner.style.display = "none";
+          document.getElementById("favoriteNotificationsBox").style.display = "none";
+          renderMasjids();
         }
       } else {
+        currentUser = null;
         currentUserProfile = null;
+        favoritesOnly = false;
         navUserLogin.style.display = "inline-flex";
         navLogin.style.display = "inline-flex";
         navSignup.style.display = "inline-flex";
@@ -213,8 +238,162 @@
         navDashboard.style.display = "none";
         navLogout.style.display = "none";
         banner.style.display = "none";
+        document.getElementById("favoriteNotificationsBox").style.display = "none";
+        renderMasjids();
       }
     });
+
+    function updateNotifyButtonState() {
+      const btn = document.getElementById("enableNotifyBtn");
+      if (!btn || !("Notification" in window)) {
+        if (btn) btn.style.display = "none";
+        return;
+      }
+      if (Notification.permission === "granted") {
+        btn.innerHTML = '<i class="fa fa-bell"></i> Alerts Enabled';
+        btn.className = "btn-app btn-primary-app btn-sm-app";
+      } else {
+        btn.innerHTML = '<i class="fa fa-bell-o"></i> Enable Alerts';
+        btn.className = "btn-app btn-outline-app btn-sm-app";
+      }
+    }
+
+    document.getElementById("enableNotifyBtn").addEventListener("click", async function() {
+      if (!("Notification" in window)) {
+        appUI.showToast("Browser notifications are not supported here.", "error");
+        return;
+      }
+      const perm = await Notification.requestPermission();
+      updateNotifyButtonState();
+      if (perm === "granted") {
+        appUI.showToast("Alerts enabled for your favorite Masjids!", "success");
+      } else {
+        appUI.showToast("Notification permission was not granted.", "error");
+      }
+    });
+
+    document.getElementById("filterFavoritesBtn").addEventListener("click", function() {
+      favoritesOnly = !favoritesOnly;
+      this.className = favoritesOnly ? "btn-app btn-primary-app btn-sm-app" : "btn-app btn-outline-app btn-sm-app";
+      this.innerHTML = favoritesOnly ? '<i class="fa fa-star"></i> Favorites Only' : '<i class="fa fa-star-o"></i> Favorites Only';
+      renderMasjids();
+    });
+
+    function getFavoriteIds() {
+      return Array.isArray(currentUserProfile?.favoriteMasjids) ? currentUserProfile.favoriteMasjids : [];
+    }
+
+    function checkFavoriteChanges() {
+      const box = document.getElementById("favoriteNotificationsBox");
+      const listEl = document.getElementById("favoriteNotificationsList");
+      if (!currentUserProfile || !allMasjids.length) {
+        box.style.display = "none";
+        return;
+      }
+      const favIds = getFavoriteIds();
+      const snapshots = currentUserProfile.favoriteSnapshots || {};
+      const fieldLabels = {
+        fajr: "Fajr",
+        zohar: "Zohar",
+        asr: "Asr",
+        maghrib: "Maghrib",
+        isha: "Isha",
+        juma: "Juma",
+        announcement: "Announcement"
+      };
+      const changes = [];
+
+      favIds.forEach((id) => {
+        const masjid = allMasjids.find((m) => m.id === id);
+        if (!masjid) return;
+        const prev = snapshots[id];
+        const curr = namazService.buildMasjidSnapshot(masjid);
+        if (!prev) return;
+        const changedFields = [];
+        Object.keys(fieldLabels).forEach((key) => {
+          if ((prev[key] || "") !== (curr[key] || "")) {
+            if (key === "announcement") {
+              changedFields.push("Announcement updated");
+            } else {
+              changedFields.push(`${fieldLabels[key]} (${prev[key] || "--"} → ${curr[key] || "--"})`);
+            }
+          }
+        });
+        if (changedFields.length) {
+          changes.push({ masjidName: masjid.masjidname || "Masjid", details: changedFields.join(", ") });
+        }
+      });
+
+      if (changes.length) {
+        listEl.innerHTML = changes
+          .map((c) => `<li><strong>${appUI.escapeHtml(c.masjidName)}:</strong> ${appUI.escapeHtml(c.details)}</li>`)
+          .join("");
+        box.style.display = "flex";
+
+        const notifyKey = JSON.stringify(changes);
+        if (notifyKey !== lastNotifiedKey) {
+          lastNotifiedKey = notifyKey;
+          appUI.showToast(`${changes.length} favorite Masjid${changes.length > 1 ? "s" : ""} updated!`, "success");
+          if ("Notification" in window && Notification.permission === "granted") {
+            new Notification("Favorite Masjid Updated", {
+              body: changes.map((c) => `${c.masjidName}: ${c.details}`).join("\n")
+            });
+          }
+        }
+      } else {
+        box.style.display = "none";
+      }
+    }
+
+    document.getElementById("dismissNotificationsBtn").addEventListener("click", async function() {
+      if (!currentUser || !currentUserProfile) return;
+      const favIds = getFavoriteIds();
+      const updatedSnapshots = {};
+      favIds.forEach((id) => {
+        const masjid = allMasjids.find((m) => m.id === id);
+        if (masjid) {
+          updatedSnapshots[id] = namazService.buildMasjidSnapshot(masjid);
+        }
+      });
+      try {
+        await namazService.updateFavoriteSnapshots(currentUser.uid, updatedSnapshots);
+        currentUserProfile.favoriteSnapshots = updatedSnapshots;
+        lastNotifiedKey = "";
+        document.getElementById("favoriteNotificationsBox").style.display = "none";
+        appUI.showToast("Notifications marked as read.", "success");
+      } catch (err) {
+        appUI.showToast("Failed to update notifications: " + err.message, "error");
+      }
+    });
+
+    window.toggleFavorite = async function(masjidId) {
+      if (!currentUser || !currentUserProfile) return;
+      const masjid = allMasjids.find((m) => m.id === masjidId);
+      if (!masjid) return;
+      const favIds = getFavoriteIds();
+      const isFav = favIds.includes(masjidId);
+      try {
+        await namazService.toggleFavoriteMasjid(currentUser.uid, masjid, !isFav);
+        if (!isFav) {
+          currentUserProfile.favoriteMasjids = [...favIds, masjidId];
+          currentUserProfile.favoriteSnapshots = {
+            ...(currentUserProfile.favoriteSnapshots || {}),
+            [masjidId]: namazService.buildMasjidSnapshot(masjid)
+          };
+          appUI.showToast(`Added ${masjid.masjidname} to favorites!`, "success");
+        } else {
+          currentUserProfile.favoriteMasjids = favIds.filter((id) => id !== masjidId);
+          if (currentUserProfile.favoriteSnapshots) {
+            delete currentUserProfile.favoriteSnapshots[masjidId];
+          }
+          appUI.showToast(`Removed ${masjid.masjidname} from favorites.`, "success");
+        }
+        checkFavoriteChanges();
+        renderMasjids();
+      } catch (err) {
+        appUI.showToast("Could not update favorite: " + err.message, "error");
+      }
+    };
 
     document.getElementById("filterMyCityBtn").addEventListener("click", function() {
       if (currentUserProfile && currentUserProfile.city) {
@@ -245,7 +424,10 @@
       const masturaatFilter = document.getElementById("masturaatFilter").value;
       const countBadge = document.getElementById("masjidCountBadge");
 
+      const favIds = getFavoriteIds();
+
       const filtered = allMasjids.filter((m) => {
+        if (favoritesOnly && !favIds.includes(m.id)) return false;
         const isYes = String(m.forladies || "").toLowerCase() === "yes";
         if (masturaatFilter === "yes" && !isYes) return false;
         if (masturaatFilter === "no" && isYes) return false;
@@ -296,16 +478,25 @@
           const isYes = String(m.forladies || "").toLowerCase() === "yes";
           const updated = appUI.formatTimestamp(m.updatedAt || m.createdAt);
           const announcementText = (m.announcement || "").trim();
+          const isFav = favIds.includes(m.id);
+          const favBtnHtml = currentUserProfile
+            ? `<button type="button" onclick="toggleFavorite('${appUI.escapeHtml(m.id)}')" title="${isFav ? "Remove from Favorites" : "Mark as Favorite"}" class="btn-app btn-sm-app ${isFav ? "btn-accent-app" : "btn-outline-app"}" style="padding:0.25rem 0.5rem; margin-right:0.4rem;"><i class="fa ${isFav ? "fa-star" : "fa-star-o"}"></i></button>`
+            : "";
 
           return `
             <tr>
               <td>
-                <strong>${appUI.escapeHtml(m.masjidname || "Unnamed Masjid")}</strong>
-                ${
-                  announcementText
-                    ? `<div style="margin-top:0.25rem; font-size:0.8rem; color:var(--primary); white-space:pre-line;"><i class="fa fa-bullhorn"></i> ${appUI.escapeHtml(announcementText)}</div>`
-                    : ""
-                }
+                <div style="display:flex; align-items:flex-start;">
+                  ${favBtnHtml}
+                  <div>
+                    <strong>${appUI.escapeHtml(m.masjidname || "Unnamed Masjid")}</strong>
+                    ${
+                      announcementText
+                        ? `<div style="margin-top:0.25rem; font-size:0.8rem; color:var(--primary); white-space:pre-line;"><i class="fa fa-bullhorn"></i> ${appUI.escapeHtml(announcementText)}</div>`
+                        : ""
+                    }
+                  </div>
+                </div>
               </td>
               <td>${appUI.escapeHtml(fullAddress || "--")}</td>
               <td>
@@ -342,6 +533,10 @@
             const isYes = String(m.forladies || "").toLowerCase() === "yes";
             const updated = appUI.formatTimestamp(m.updatedAt || m.createdAt);
             const announcementText = (m.announcement || "").trim();
+            const isFav = favIds.includes(m.id);
+            const mobileFavBtn = currentUserProfile
+              ? `<button type="button" onclick="toggleFavorite('${appUI.escapeHtml(m.id)}')" class="btn-app btn-sm-app ${isFav ? "btn-accent-app" : "btn-outline-app"}"><i class="fa ${isFav ? "fa-star" : "fa-star-o"}"></i> ${isFav ? "Favorited" : "Favorite"}</button>`
+              : "";
 
             return `
               <article class="masjid-mobile-card">
@@ -350,9 +545,12 @@
                     <h2 class="masjid-mobile-name">${appUI.escapeHtml(m.masjidname || "Unnamed Masjid")}</h2>
                     <p class="masjid-mobile-addr">${appUI.escapeHtml(fullAddress || "--")}</p>
                   </div>
-                  <span class="badge-app ${isYes ? "badge-yes" : "badge-no"}" style="flex-shrink:0;">
-                    Masturaat: ${isYes ? "Yes" : "No"}
-                  </span>
+                  <div style="display:flex; gap:0.4rem; align-items:center; flex-wrap:wrap;">
+                    ${mobileFavBtn}
+                    <span class="badge-app ${isYes ? "badge-yes" : "badge-no"}" style="flex-shrink:0;">
+                      Masturaat: ${isYes ? "Yes" : "No"}
+                    </span>
+                  </div>
                 </div>
                 ${
                   announcementText
@@ -406,6 +604,7 @@
       appUI.setButtonLoading(refreshBtn, true, "Loading...");
       try {
         allMasjids = await namazService.getAllMasjids();
+        checkFavoriteChanges();
         renderMasjids();
       } catch (err) {
         appUI.showAlert("directoryAlert", "Failed to load masjid list: " + err.message, "error");
@@ -414,11 +613,20 @@
       }
     }
 
+    function startRealtimeListener() {
+      if (masjidsUnsubscribe) masjidsUnsubscribe();
+      masjidsUnsubscribe = namazService.listenMasjidsChanges((list) => {
+        allMasjids = list;
+        checkFavoriteChanges();
+        renderMasjids();
+      });
+    }
+
     document.getElementById("searchInput").addEventListener("input", renderMasjids);
     document.getElementById("masturaatFilter").addEventListener("change", renderMasjids);
     document.getElementById("refreshBtn").addEventListener("click", loadMasjids);
 
-    document.addEventListener("DOMContentLoaded", loadMasjids);
+    document.addEventListener("DOMContentLoaded", startRealtimeListener);
   </script>
 </body>
 </html>

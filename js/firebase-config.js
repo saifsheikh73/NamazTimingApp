@@ -242,6 +242,54 @@ window.namazService = {
     return list;
   },
 
+  // Real-time listener for masjid changes (used for favorite masjid notifications)
+  listenMasjidsChanges: (callback) => {
+    return db.collection(MASJIDS_COLLECTION).onSnapshot((snap) => {
+      const list = [];
+      snap.forEach((doc) => {
+        list.push({ id: doc.id, ...doc.data() });
+      });
+      list.sort((a, b) => (a.masjidname || "").localeCompare(b.masjidname || ""));
+      callback(list);
+    });
+  },
+
+  // Build comparable snapshot of a masjid's timings and announcement
+  buildMasjidSnapshot: (m) => ({
+    fajr: m.fajr || "",
+    zohar: m.zohar || "",
+    asr: m.asr || "",
+    maghrib: m.maghrib || "",
+    isha: m.isha || "",
+    juma: m.juma || "",
+    announcement: (m.announcement || "").trim()
+  }),
+
+  // Toggle a masjid in the user's favorites and store its baseline snapshot
+  toggleFavoriteMasjid: async (uid, masjidObj, makeFavorite) => {
+    const ref = db.collection(USERS_COLLECTION).doc(uid);
+    if (makeFavorite) {
+      return await ref.update({
+        favoriteMasjids: firebase.firestore.FieldValue.arrayUnion(masjidObj.id),
+        [`favoriteSnapshots.${masjidObj.id}`]: window.namazService.buildMasjidSnapshot(masjidObj),
+        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+      });
+    }
+    return await ref.update({
+      favoriteMasjids: firebase.firestore.FieldValue.arrayRemove(masjidObj.id),
+      [`favoriteSnapshots.${masjidObj.id}`]: firebase.firestore.FieldValue.delete(),
+      updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+    });
+  },
+
+  // Acknowledge / update stored snapshots for favorite masjids
+  updateFavoriteSnapshots: async (uid, snapshots) => {
+    return await db.collection(USERS_COLLECTION).doc(uid).update({
+      favoriteSnapshots: snapshots,
+      updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+    });
+  },
+
   // Regular user signup (users collection)
   signupRegularUser: async (email, password, profile) => {
     const userCred = await auth.createUserWithEmailAndPassword(email, password);
