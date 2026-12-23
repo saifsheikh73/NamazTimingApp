@@ -117,5 +117,40 @@ window.appUI = {
     if (/^https?:\/\//i.test(clean)) return clean;
     if (clean) return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(clean)}`;
     return "";
+  },
+
+  initPasswordToggles: () => {
+    document.querySelectorAll('input[type="password"]').forEach((input) => {
+      if (input.dataset.passwordToggleBound) return;
+      input.dataset.passwordToggleBound = "true";
+
+      const wrap = document.createElement("div");
+      wrap.className = "password-field-wrap";
+      input.parentNode.insertBefore(wrap, input);
+      wrap.appendChild(input);
+
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "password-toggle-btn";
+      btn.setAttribute("aria-label", "Show password");
+      btn.innerHTML = '<i class="fa fa-eye" aria-hidden="true"></i>';
+
+      btn.addEventListener("click", () => {
+        const isHidden = input.type === "password";
+        input.type = isHidden ? "text" : "password";
+        btn.setAttribute("aria-label", isHidden ? "Hide password" : "Show password");
+        btn.innerHTML = isHidden
+          ? '<i class="fa fa-eye-slash" aria-hidden="true"></i>'
+          : '<i class="fa fa-eye" aria-hidden="true"></i>';
+      });
+
+      wrap.appendChild(btn);
+    });
   }
 };
+
+document.addEventListener("DOMContentLoaded", () => {
+  if (window.appUI && typeof window.appUI.initPasswordToggles === "function") {
+    window.appUI.initPasswordToggles();
+  }
+});
