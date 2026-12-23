@@ -289,6 +289,46 @@ window.namazService = {
     });
   },
 
+  // Super Admin: fetch all regular users
+  adminGetAllUsers: async () => {
+    const user = auth.currentUser;
+    if (!window.namazService.isSuperAdmin(user)) {
+      throw new Error("Super Admin access required.");
+    }
+    const snap = await db.collection(USERS_COLLECTION).get();
+    const list = [];
+    snap.forEach((doc) => {
+      list.push({ id: doc.id, ...doc.data() });
+    });
+    list.sort((a, b) => (a.name || "").localeCompare(b.name || ""));
+    return list;
+  },
+
+  // Super Admin: update any regular user's details
+  adminUpdateRegularUser: async (userId, data) => {
+    const user = auth.currentUser;
+    if (!window.namazService.isSuperAdmin(user)) {
+      throw new Error("Super Admin access required.");
+    }
+    return await db.collection(USERS_COLLECTION).doc(userId).update({
+      name: (data.name || "").trim(),
+      email: (data.email || "").trim(),
+      mobileno: (data.mobileno || "").trim(),
+      city: (data.city || "").trim(),
+      zipcode: (data.zipcode || "").trim(),
+      updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+    });
+  },
+
+  // Super Admin: delete any regular user entry from Firestore
+  adminDeleteRegularUser: async (userId) => {
+    const user = auth.currentUser;
+    if (!window.namazService.isSuperAdmin(user)) {
+      throw new Error("Super Admin access required.");
+    }
+    return await db.collection(USERS_COLLECTION).doc(userId).delete();
+  },
+
   // Resolve authenticated user's role and display name
   getCurrentAccountInfo: async (user) => {
     if (!user) return null;
