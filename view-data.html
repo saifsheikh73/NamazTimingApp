@@ -61,6 +61,7 @@
       <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
         <button type="button" id="filterFavoritesBtn" class="btn-app btn-outline-app btn-sm-app"><i class="fa fa-star-o"></i> Favorites Only</button>
         <button type="button" id="enableNotifyBtn" class="btn-app btn-outline-app btn-sm-app"><i class="fa fa-bell-o"></i> Enable Alerts</button>
+        <button type="button" id="filterNearMeBtn" class="btn-app btn-outline-app btn-sm-app"><i class="fa fa-crosshairs"></i> Masjid Near Me</button>
         <button type="button" id="filterMyCityBtn" class="btn-app btn-outline-app btn-sm-app">Filter My City</button>
         <button type="button" id="filterMyZipBtn" class="btn-app btn-outline-app btn-sm-app">Filter My Zipcode</button>
         <button type="button" id="clearAreaFilterBtn" class="btn-app btn-outline-app btn-sm-app">Show All</button>
@@ -189,6 +190,7 @@
     let currentUser = null;
     let currentUserProfile = null;
     let favoritesOnly = false;
+    let nearMeFilter = null;
     let masjidsUnsubscribe = null;
     let lastNotifiedKey = "";
 
@@ -256,6 +258,7 @@
         currentUser = null;
         currentUserProfile = null;
         favoritesOnly = false;
+        nearMeFilter = null;
         navUserLogin.style.display = "inline-flex";
         navLogin.style.display = "inline-flex";
         navSignup.style.display = "inline-flex";
@@ -421,6 +424,107 @@
       }
     };
 
+    function extractCoordsFromMapUrl(url) {
+      const str = String(url || "");
+      const match = str.match(/@(-?\d+\.\d+),(-?\d+\.\d+)|[?&](?:q|ll)=(-?\d+\.\d+),(-?\d+\.\d+)/);
+      if (!match) return null;
+      const lat = parseFloat(match[1] || match[3]);
+      const lng = parseFloat(match[2] || match[4]);
+      if (Number.isNaN(lat) || Number.isNaN(lng)) return null;
+      return { lat, lng };
+    }
+
+    function haversineKm(lat1, lon1, lat2, lon2) {
+      const toRad = (deg) => (deg * Math.PI) / 180;
+      const R = 6371;
+      const dLat = toRad(lat2 - lat1);
+      const dLon = toRad(lon2 - lon1);
+      const a =
+        Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+        Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function setNearMeButtonActive(active) {
+      const btn = document.getElementById("filterNearMeBtn");
+      if (!btn) return;
+      btn.className = active ? "btn-app btn-primary-app btn-sm-app" : "btn-app btn-outline-app btn-sm-app";
+    }
+
+    document.getElementById("filterNearMeBtn").addEventListener("click", async function() {
+      if (nearMeFilter) {
+        nearMeFilter = null;
+        setNearMeButtonActive(false);
+        renderMasjids();
+        return;
+      }
+
+      const btn = this;
+      appUI.setButtonLoading(btn, true, "Locating...");
+
+      const applyFallbackProfile = (msg) => {
+        if (currentUserProfile && (currentUserProfile.zipcode || currentUserProfile.city)) {
+          nearMeFilter = {
+            lat: null,
+            lng: null,
+            city: (currentUserProfile.city || "").trim().toLowerCase(),
+            postcode: (currentUserProfile.zipcode || "").trim().toLowerCase()
+          };
+          setNearMeButtonActive(true);
+          renderMasjids();
+          appUI.showToast(msg || "Showing Masjids near your saved city/zipcode.", "info");
+        } else {
+          appUI.showToast("Could not detect your location.", "error");
+        }
+      };
+
+      if (!navigator.geolocation) {
+        appUI.setButtonLoading(btn, false);
+        applyFallbackProfile();
+        return;
+      }
+
+      navigator.geolocation.getCurrentPosition(
+        async (pos) => {
+          const lat = pos.coords.latitude;
+          const lng = pos.coords.longitude;
+          let city = "";
+          let postcode = "";
+          try {
+            const resp = await fetch(
+              `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}`
+            );
+            if (resp.ok) {
+              const data = await resp.json();
+              const addr = data.address || {};
+              city = (addr.city || addr.town || addr.village || addr.state_district || "").trim().toLowerCase();
+              postcode = (addr.postcode || "").trim().toLowerCase();
+            }
+          } catch (_) {}
+
+          if (!city && !postcode && currentUserProfile) {
+            city = (currentUserProfile.city || "").trim().toLowerCase();
+            postcode = (currentUserProfile.zipcode || "").trim().toLowerCase();
+          }
+
+          nearMeFilter = { lat, lng, city, postcode };
+          appUI.setButtonLoading(btn, false);
+          setNearMeButtonActive(true);
+          renderMasjids();
+          const areaLabel = [city, postcode].filter(Boolean).join(" - ");
+          appUI.showToast(
+            areaLabel ? `Showing Masjids near ${areaLabel}` : "Showing Masjids near your location",
+            "success"
+          );
+        },
+        () => {
+          appUI.setButtonLoading(btn, false);
+          applyFallbackProfile("Location access denied; using your saved city/zipcode.");
+        },
+        { enableHighAccuracy: false, timeout: 8000, maximumAge: 60000 }
+      );
+    });
+
     document.getElementById("filterMyCityBtn").addEventListener("click", function() {
       if (currentUserProfile && currentUserProfile.city) {
         document.getElementById("citySearchInput").value = currentUserProfile.city;
@@ -434,6 +538,8 @@
       }
     });
     document.getElementById("clearAreaFilterBtn").addEventListener("click", function() {
+      nearMeFilter = null;
+      setNearMeButtonActive(false);
       document.getElementById("citySearchInput").value = "";
       document.getElementById("nameSearchInput").value = "";
       document.getElementById("addressSearchInput").value = "";
@@ -470,6 +576,22 @@
 
       const filtered = allMasjids.filter((m) => {
         if (favoritesOnly && !favIds.includes(m.id)) return false;
+        if (nearMeFilter) {
+          let matchesNear = false;
+          if (nearMeFilter.lat !== null && nearMeFilter.lng !== null) {
+            const coords = extractCoordsFromMapUrl(m.addresslink);
+            if (coords && haversineKm(nearMeFilter.lat, nearMeFilter.lng, coords.lat, coords.lng) <= 10) {
+              matchesNear = true;
+            }
+          }
+          if (!matchesNear && nearMeFilter.postcode && String(m.zipcode || "").toLowerCase() === nearMeFilter.postcode) {
+            matchesNear = true;
+          }
+          if (!matchesNear && nearMeFilter.city && String(m.city || "").toLowerCase().includes(nearMeFilter.city)) {
+            matchesNear = true;
+          }
+          if (!matchesNear) return false;
+        }
         const isYes = String(m.forladies || "").toLowerCase() === "yes";
         if (masturaatFilter === "yes" && !isYes) return false;
         if (masturaatFilter === "no" && isYes) return false;
