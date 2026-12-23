@@ -128,9 +128,11 @@
         if (navLogout) navLogout.style.display = "inline-flex";
 
         const info = await namazService.getCurrentAccountInfo(user);
-        if (navWelcome && info) {
+        if (navWelcome && info && info.role !== "user") {
           navWelcome.textContent = `Welcome, ${info.displayName}`;
           navWelcome.style.display = "inline-flex";
+        } else if (navWelcome) {
+          navWelcome.style.display = "none";
         }
         if (navDashboard && info) {
           navDashboard.style.display = "inline-flex";

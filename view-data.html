@@ -223,9 +223,11 @@
         const info = await namazService.getCurrentAccountInfo(user);
         const headingEl = document.getElementById("directoryHeading");
         const subheadingEl = document.getElementById("directorySubheading");
-        if (navWelcome && info) {
+        if (navWelcome && info && info.role !== "user") {
           navWelcome.textContent = `Welcome, ${info.displayName}`;
           navWelcome.style.display = "inline-flex";
+        } else if (navWelcome) {
+          navWelcome.style.display = "none";
         }
         if (headingEl && info) {
           headingEl.textContent = `Welcome, ${info.displayName}`;
