@@ -85,6 +85,10 @@
               <span class="detail-tile-value" id="masjidMasturaatTile">--</span>
             </div>
             <div class="detail-tile">
+              <span class="detail-tile-label">Category</span>
+              <span class="detail-tile-value" id="masjidCategoryTile">--</span>
+            </div>
+            <div class="detail-tile">
               <span class="detail-tile-label">Primary Mobile</span>
               <span class="detail-tile-value" id="masjidPhoneDisplay">--</span>
             </div>
@@ -335,6 +339,7 @@
       masturaatBadge.textContent = `Masturaat: ${isYes ? "Yes" : "No"}`;
       masturaatBadge.className = `badge-app ${isYes ? "badge-yes" : "badge-no"}`;
       document.getElementById("masjidMasturaatTile").textContent = isYes ? "Yes" : "No";
+      document.getElementById("masjidCategoryTile").textContent = (profile.category || "").trim() || "--";
 
       const mapContainer = document.getElementById("masjidMapDisplay");
       const safeMap = appUI.safeUrl(profile.addresslink);

@@ -32,7 +32,8 @@ function buildProfilePayload(profile) {
     zipcode: (profile.zipcode || "").trim(),
     state: (profile.state || "").trim(),
     addresslink: (profile.addresslink || "").trim(),
-    forladies: profile.forladies || "No"
+    forladies: profile.forladies || "No",
+    category: (profile.category || "").trim()
   };
 }
 
@@ -119,6 +120,7 @@ window.namazService = {
         state: profile.state.trim(),
         addresslink: profile.addresslink.trim(),
         forladies: profile.forladies || "No",
+        category: (profile.category || "").trim(),
         announcement: (profile.announcement || "").trim(),
         fajr: "",
         zohar: "",

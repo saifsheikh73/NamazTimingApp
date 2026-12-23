@@ -331,6 +331,10 @@
               <input class="form-control-app" type="url" id="editAddressLink">
             </div>
             <div class="form-group-app col-span-2">
+              <label class="form-label-app" for="editCategory">Category (Optional)</label>
+              <input class="form-control-app" type="text" id="editCategory" placeholder="e.g. Sunni, Ahle Hadees, Tabligh, Jamaat E Islami, Shia, Bohra">
+            </div>
+            <div class="form-group-app col-span-2">
               <label class="form-label-app" for="editAnnouncement">Announcement</label>
               <textarea class="form-control-app" id="editAnnouncement" rows="3" placeholder="Enter important Masjid announcements..."></textarea>
             </div>
@@ -444,7 +448,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-  <script src="js/firebase-config.js?v=6"></script>
+  <script src="js/firebase-config.js?v=9"></script>
   <script src="js/app-service.js?v=2"></script>
   <script src="js/clock-picker.js"></script>
   <script>
@@ -696,6 +700,7 @@
       document.getElementById("editZipcode").value = m.zipcode || "";
       document.getElementById("editState").value = m.state || "";
       document.getElementById("editAddressLink").value = m.addresslink || "";
+      document.getElementById("editCategory").value = m.category || "";
       document.getElementById("editAnnouncement").value = m.announcement || "";
       document.getElementById("editFajr").value = m.fajr ? appUI.formatTime12h(m.fajr) : "";
       document.getElementById("editZohar").value = m.zohar ? appUI.formatTime12h(m.zohar) : "";
@@ -736,6 +741,7 @@
         zipcode: document.getElementById("editZipcode").value.trim(),
         state: document.getElementById("editState").value.trim(),
         addresslink: document.getElementById("editAddressLink").value.trim(),
+        category: document.getElementById("editCategory").value.trim(),
         announcement: document.getElementById("editAnnouncement").value.trim(),
         fajr: appUI.formatTime12h(document.getElementById("editFajr").value.trim()),
         zohar: appUI.formatTime12h(document.getElementById("editZohar").value.trim()),

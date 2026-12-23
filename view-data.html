@@ -127,6 +127,7 @@
           <thead>
             <tr>
               <th>Masjid</th>
+              <th>Category</th>
               <th>Address</th>
               <th>Map</th>
               <th>Masturaat</th>
@@ -141,7 +142,7 @@
           </thead>
           <tbody id="masjidTableBody">
             <tr>
-              <td colspan="11" class="empty-state">
+              <td colspan="12" class="empty-state">
                 <i class="fa fa-spinner fa-spin"></i>
                 <div>Loading Masjid timings...</div>
               </td>
@@ -181,7 +182,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-  <script src="js/firebase-config.js?v=8"></script>
+  <script src="js/firebase-config.js?v=9"></script>
   <script src="js/app-service.js"></script>
   <script>
     let allMasjids = [];
@@ -511,7 +512,7 @@
       if (filtered.length === 0) {
         tbody.innerHTML = `
           <tr>
-            <td colspan="11" class="empty-state">
+            <td colspan="12" class="empty-state">
               <i class="fa fa-search"></i>
               <div>No masjids matched your search.</div>
             </td>
@@ -537,6 +538,7 @@
           const isYes = String(m.forladies || "").toLowerCase() === "yes";
           const updated = appUI.formatTimestamp(m.updatedAt || m.createdAt);
           const announcementText = (m.announcement || "").trim();
+          const categoryText = (m.category || "").trim();
           const isFav = favIds.includes(m.id);
           const favBtnHtml = currentUserProfile
             ? `<button type="button" onclick="toggleFavorite('${appUI.escapeHtml(m.id)}')" title="${isFav ? "Remove from Favorites" : "Mark as Favorite"}" class="btn-app btn-sm-app ${isFav ? "btn-accent-app" : "btn-outline-app"}" style="padding:0.25rem 0.5rem; margin-right:0.4rem;"><i class="fa ${isFav ? "fa-star" : "fa-star-o"}"></i></button>`
@@ -557,6 +559,7 @@
                   </div>
                 </div>
               </td>
+              <td>${categoryText ? `<span class="badge-app badge-no">${appUI.escapeHtml(categoryText)}</span>` : "--"}</td>
               <td>${appUI.escapeHtml(fullAddress || "--")}</td>
               <td>
                 ${
@@ -592,6 +595,7 @@
             const isYes = String(m.forladies || "").toLowerCase() === "yes";
             const updated = appUI.formatTimestamp(m.updatedAt || m.createdAt);
             const announcementText = (m.announcement || "").trim();
+            const categoryText = (m.category || "").trim();
             const isFav = favIds.includes(m.id);
             const mobileFavBtn = currentUserProfile
               ? `<button type="button" onclick="toggleFavorite('${appUI.escapeHtml(m.id)}')" class="btn-app btn-sm-app ${isFav ? "btn-accent-app" : "btn-outline-app"}"><i class="fa ${isFav ? "fa-star" : "fa-star-o"}"></i> ${isFav ? "Favorited" : "Favorite"}</button>`
@@ -606,6 +610,7 @@
                   </div>
                   <div style="display:flex; gap:0.4rem; align-items:center; flex-wrap:wrap;">
                     ${mobileFavBtn}
+                    ${categoryText ? `<span class="badge-app badge-no">${appUI.escapeHtml(categoryText)}</span>` : ""}
                     <span class="badge-app ${isYes ? "badge-yes" : "badge-no"}" style="flex-shrink:0;">
                       Masturaat: ${isYes ? "Yes" : "No"}
                     </span>
