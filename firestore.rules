@@ -13,5 +13,13 @@ service cloud.firestore {
       allow update: if isSuperAdmin() || (request.auth != null && request.auth.uid == resource.data.userId);
       allow delete: if isSuperAdmin();
     }
+
+    // Regular community user profiles
+    match /users/{userId} {
+      allow read: if isSuperAdmin() || (request.auth != null && request.auth.uid == userId);
+      allow create: if isSuperAdmin() || (request.auth != null && request.auth.uid == userId && request.resource.data.userId == userId);
+      allow update: if isSuperAdmin() || (request.auth != null && request.auth.uid == userId);
+      allow delete: if isSuperAdmin();
+    }
   }
 }

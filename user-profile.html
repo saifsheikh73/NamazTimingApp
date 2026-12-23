@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Profile - Jamaat Timings</title>
+  <link rel="icon" type="image/png" href="images/icons/favicon.ico"/>
+  <link rel="stylesheet" type="text/css" href="fonts/font-awesome-4.7.0/css/font-awesome.min.css">
+  <link rel="stylesheet" type="text/css" href="css/app.css">
+</head>
+<body>
+  <nav class="app-navbar">
+    <div class="navbar-inner">
+      <a href="index.html" class="brand">
+        <span class="brand-icon"><i class="fa fa-moon-o"></i></span>
+        <span>Jamaat Timings</span>
+      </a>
+      <div class="nav-links">
+        <a href="view-data.html" class="nav-link"><i class="fa fa-clock-o"></i> Jamaat Timings</a>
+        <a href="user-profile.html" class="nav-link active"><i class="fa fa-user"></i> My Profile</a>
+        <button type="button" id="logoutBtn" class="btn-app btn-danger-app btn-sm-app">
+          <i class="fa fa-sign-out"></i> Logout
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <main class="auth-wrapper">
+    <div class="auth-card">
+      <div class="auth-header">
+        <h1>Edit My Details</h1>
+        <p>Update your name, contact number, city, or zipcode.</p>
+      </div>
+      <div class="auth-body">
+        <div id="profileAlert"></div>
+
+        <form id="userProfileForm">
+          <div class="form-group-app">
+            <label class="form-label-app" for="name">Name <span class="req">*</span></label>
+            <input class="form-control-app" type="text" id="name" required>
+          </div>
+
+          <div class="form-group-app">
+            <label class="form-label-app" for="email">Email</label>
+            <input class="form-control-app" type="email" id="email" disabled>
+          </div>
+
+          <div class="form-group-app">
+            <label class="form-label-app" for="mobileno">Mobile No. <span class="req">*</span></label>
+            <input class="form-control-app" type="tel" id="mobileno" required>
+          </div>
+
+          <div class="form-grid">
+            <div class="form-group-app">
+              <label class="form-label-app" for="city">City <span class="req">*</span></label>
+              <input class="form-control-app" type="text" id="city" required>
+            </div>
+            <div class="form-group-app">
+              <label class="form-label-app" for="zipcode">Zipcode <span class="req">*</span></label>
+              <input class="form-control-app" type="text" id="zipcode" required>
+            </div>
+          </div>
+
+          <div style="display:flex; gap:0.75rem; flex-wrap:wrap; margin-top:1.35rem;">
+            <button type="submit" id="saveBtn" class="btn-app btn-primary-app" style="flex:1;">
+              <i class="fa fa-save"></i> Update Details
+            </button>
+            <a href="view-data.html" class="btn-app btn-outline-app">
+              <i class="fa fa-clock-o"></i> View Timings
+            </a>
+          </div>
+        </form>
+
+        <div style="margin-top:1.25rem; padding-top:1rem; border-top:1px solid var(--border); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
+          <span style="font-size:0.86rem; color:var(--text-muted);">Need to change your password?</span>
+          <button type="button" id="resetPassBtn" class="btn-app btn-outline-app btn-sm-app">
+            <i class="fa fa-key"></i> Send Password Reset Email
+          </button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <script src="js/firebase-config.js?v=3"></script>
+  <script src="js/app-service.js"></script>
+  <script>
+    let currentUser = null;
+
+    namazService.onAuthStateChanged(async function(user) {
+      if (!user) {
+        window.location.href = "user-login.html";
+        return;
+      }
+      currentUser = user;
+      try {
+        const profile = await namazService.getRegularUserProfile(user.uid);
+        if (!profile) {
+          window.location.href = namazService.isSuperAdmin(user) ? "super-admin.html" : "dashboard.html";
+          return;
+        }
+        document.getElementById("name").value = profile.name || user.displayName || "";
+        document.getElementById("email").value = profile.email || user.email || "";
+        document.getElementById("mobileno").value = profile.mobileno || "";
+        document.getElementById("city").value = profile.city || "";
+        document.getElementById("zipcode").value = profile.zipcode || "";
+      } catch (err) {
+        appUI.showAlert("profileAlert", "Error loading profile: " + err.message, "error");
+      }
+    });
+
+    document.getElementById("userProfileForm").addEventListener("submit", async function(e) {
+      e.preventDefault();
+      if (!currentUser) return;
+      appUI.clearAlert("profileAlert");
+      const btn = document.getElementById("saveBtn");
+      appUI.setButtonLoading(btn, true, "Saving...");
+      try {
+        await namazService.updateRegularUserProfile(currentUser.uid, {
+          name: document.getElementById("name").value.trim(),
+          mobileno: document.getElementById("mobileno").value.trim(),
+          city: document.getElementById("city").value.trim(),
+          zipcode: document.getElementById("zipcode").value.trim()
+        });
+        appUI.showToast("Profile updated successfully!", "success");
+        appUI.showAlert("profileAlert", "Your details have been updated.", "success");
+      } catch (err) {
+        appUI.showAlert("profileAlert", "Update failed: " + err.message, "error");
+      } finally {
+        appUI.setButtonLoading(btn, false);
+      }
+    });
+
+    document.getElementById("resetPassBtn").addEventListener("click", async function() {
+      if (!currentUser || !currentUser.email) return;
+      const btn = document.getElementById("resetPassBtn");
+      appUI.setButtonLoading(btn, true, "Sending...");
+      try {
+        await namazService.sendPasswordReset(currentUser.email);
+        appUI.showToast("Password reset email sent to " + currentUser.email, "success");
+      } catch (err) {
+        appUI.showToast("Error: " + err.message, "error");
+      } finally {
+        appUI.setButtonLoading(btn, false);
+      }
+    });
+
+    document.getElementById("logoutBtn").addEventListener("click", async function() {
+      await namazService.logoutUser();
+      window.location.href = "user-login.html";
+    });
+  </script>
+</body>
+</html>

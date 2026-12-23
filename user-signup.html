@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>User Sign Up - Jamaat Timings</title>
+  <link rel="icon" type="image/png" href="images/icons/favicon.ico"/>
+  <link rel="stylesheet" type="text/css" href="fonts/font-awesome-4.7.0/css/font-awesome.min.css">
+  <link rel="stylesheet" type="text/css" href="css/app.css">
+</head>
+<body>
+  <nav class="app-navbar">
+    <div class="navbar-inner">
+      <a href="index.html" class="brand">
+        <span class="brand-icon"><i class="fa fa-moon-o"></i></span>
+        <span>Jamaat Timings</span>
+      </a>
+      <div class="nav-links">
+        <a href="index.html" class="nav-link"><i class="fa fa-home"></i> Home</a>
+        <a href="view-data.html" class="nav-link"><i class="fa fa-clock-o"></i> Jamaat Timings</a>
+        <a href="user-login.html" class="btn-app btn-outline-app btn-sm-app">User Login</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="auth-wrapper">
+    <div class="auth-card">
+      <div class="auth-header">
+        <h1>Create User Account</h1>
+        <p>Sign up to save your city &amp; zipcode for quick local Masjid Jamaat timings.</p>
+      </div>
+      <div class="auth-body">
+        <div id="userSignupAlert"></div>
+
+        <form id="userSignupForm">
+          <div class="form-group-app">
+            <label class="form-label-app" for="name">Name <span class="req">*</span></label>
+            <input class="form-control-app" type="text" id="name" placeholder="Enter your name" required>
+          </div>
+
+          <div class="form-group-app">
+            <label class="form-label-app" for="email">Email <span class="req">*</span></label>
+            <input class="form-control-app" type="email" id="email" placeholder="you@example.com" required autocomplete="email">
+          </div>
+
+          <div class="form-group-app">
+            <label class="form-label-app" for="mobileno">Mobile No. <span class="req">*</span></label>
+            <input class="form-control-app" type="tel" id="mobileno" placeholder="Enter mobile number" required>
+          </div>
+
+          <div class="form-group-app">
+            <label class="form-label-app" for="password">Password <span class="req">*</span></label>
+            <input class="form-control-app" type="password" id="password" placeholder="Minimum 6 characters" minlength="6" required autocomplete="new-password">
+          </div>
+
+          <div class="form-grid">
+            <div class="form-group-app">
+              <label class="form-label-app" for="city">City <span class="req">*</span></label>
+              <input class="form-control-app" type="text" id="city" placeholder="City" required>
+            </div>
+            <div class="form-group-app">
+              <label class="form-label-app" for="zipcode">Zipcode <span class="req">*</span></label>
+              <input class="form-control-app" type="text" id="zipcode" placeholder="Zipcode" required>
+            </div>
+          </div>
+
+          <div style="margin-top:1.35rem; display:flex; gap:0.75rem; flex-wrap:wrap;">
+            <button type="submit" id="userSignupBtn" class="btn-app btn-primary-app" style="flex:1;">
+              <i class="fa fa-check"></i> Sign Up
+            </button>
+            <a href="user-login.html" class="btn-app btn-outline-app">Already Signed Up?</a>
+          </div>
+        </form>
+
+        <div style="text-align:center; margin-top:1.25rem; padding-top:1rem; border-top:1px solid var(--border); font-size:0.88rem; color:var(--text-muted);">
+          Are you a Masjid Admin? <a href="signup.html" style="font-weight:700;">Register your Masjid</a>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <script src="js/firebase-config.js?v=3"></script>
+  <script src="js/app-service.js"></script>
+  <script>
+    document.getElementById("userSignupForm").addEventListener("submit", async function(e) {
+      e.preventDefault();
+      appUI.clearAlert("userSignupAlert");
+
+      const btn = document.getElementById("userSignupBtn");
+      const email = document.getElementById("email").value.trim();
+      const password = document.getElementById("password").value;
+      const profile = {
+        name: document.getElementById("name").value.trim(),
+        mobileno: document.getElementById("mobileno").value.trim(),
+        city: document.getElementById("city").value.trim(),
+        zipcode: document.getElementById("zipcode").value.trim()
+      };
+
+      appUI.setButtonLoading(btn, true, "Creating account...");
+      try {
+        await namazService.signupRegularUser(email, password, profile);
+        window.location.href = "view-data.html";
+      } catch (err) {
+        appUI.setButtonLoading(btn, false);
+        let msg = err.message || "Sign up failed.";
+        if (err.code === "auth/email-already-in-use") {
+          msg = "An account with this email already exists. Please log in instead.";
+        } else if (err.code === "auth/weak-password") {
+          msg = "Password should be at least 6 characters.";
+        }
+        appUI.showAlert("userSignupAlert", msg, "error");
+      }
+    });
+  </script>
+</body>
+</html>

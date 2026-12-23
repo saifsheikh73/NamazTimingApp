@@ -17,6 +17,7 @@ if (!firebase.apps.length) {
 const auth = firebase.auth();
 const db = firebase.firestore();
 const MASJIDS_COLLECTION = "masjids";
+const USERS_COLLECTION = "users";
 const SUPER_ADMIN_EMAIL = "superadmin@jamaattimings.app";
 
 function buildProfilePayload(profile) {
@@ -236,6 +237,56 @@ window.namazService = {
     });
     list.sort((a, b) => (a.masjidname || "").localeCompare(b.masjidname || ""));
     return list;
+  },
+
+  // Regular user signup (users collection)
+  signupRegularUser: async (email, password, profile) => {
+    const userCred = await auth.createUserWithEmailAndPassword(email, password);
+    const uid = userCred.user.uid;
+    try {
+      await userCred.user.updateProfile({ displayName: (profile.name || "").trim() });
+      await db.collection(USERS_COLLECTION).doc(uid).set({
+        userId: uid,
+        role: "user",
+        name: (profile.name || "").trim(),
+        email: email.trim(),
+        mobileno: (profile.mobileno || "").trim(),
+        city: (profile.city || "").trim(),
+        zipcode: (profile.zipcode || "").trim(),
+        createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+      });
+    } catch (err) {
+      try {
+        await userCred.user.delete();
+      } catch (_) {}
+      throw err;
+    }
+    return userCred;
+  },
+
+  // Load regular user profile
+  getRegularUserProfile: async (uid) => {
+    const docSnap = await db.collection(USERS_COLLECTION).doc(uid).get();
+    if (docSnap.exists) {
+      return { id: docSnap.id, ...docSnap.data() };
+    }
+    return null;
+  },
+
+  // Update regular user profile
+  updateRegularUserProfile: async (uid, profile) => {
+    const user = auth.currentUser;
+    if (user && user.uid === uid && profile.name) {
+      await user.updateProfile({ displayName: profile.name.trim() });
+    }
+    return await db.collection(USERS_COLLECTION).doc(uid).update({
+      name: (profile.name || "").trim(),
+      mobileno: (profile.mobileno || "").trim(),
+      city: (profile.city || "").trim(),
+      zipcode: (profile.zipcode || "").trim(),
+      updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+    });
   },
 
   // Logout

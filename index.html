@@ -17,6 +17,8 @@
       </a>
       <div class="nav-links" id="navLinks">
         <a href="view-data.html" class="nav-link"><i class="fa fa-clock-o"></i> Jamaat Timings</a>
+        <a href="user-login.html" class="nav-link" id="navUserLogin"><i class="fa fa-user"></i> User Login</a>
+        <a href="user-signup.html" class="nav-link" id="navUserSignup"><i class="fa fa-user-plus"></i> User Sign Up</a>
         <a href="login.html" class="nav-link" id="navLogin"><i class="fa fa-sign-in"></i> Masjid Login</a>
         <a href="signup.html" class="btn-app btn-primary-app btn-sm-app" id="navSignup"><i class="fa fa-plus-circle"></i> Register Masjid</a>
         <a href="dashboard.html" class="btn-app btn-primary-app btn-sm-app" id="navDashboard" style="display:none;"><i class="fa fa-tachometer"></i> Dashboard</a>
@@ -97,10 +99,12 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-  <script src="js/firebase-config.js"></script>
+  <script src="js/firebase-config.js?v=3"></script>
   <script src="js/app-service.js"></script>
   <script>
-    namazService.onAuthStateChanged(function(user) {
+    namazService.onAuthStateChanged(async function(user) {
+      const navUserLogin = document.getElementById("navUserLogin");
+      const navUserSignup = document.getElementById("navUserSignup");
       const navLogin = document.getElementById("navLogin");
       const navSignup = document.getElementById("navSignup");
       const navDashboard = document.getElementById("navDashboard");
@@ -108,12 +112,31 @@
       const quickAdminLabel = document.getElementById("quickAdminLabel");
 
       if (user) {
+        if (navUserLogin) navUserLogin.style.display = "none";
+        if (navUserSignup) navUserSignup.style.display = "none";
         if (navLogin) navLogin.style.display = "none";
         if (navSignup) navSignup.style.display = "none";
-        if (navDashboard) navDashboard.style.display = "inline-flex";
-        if (quickAdminTile) quickAdminTile.href = "dashboard.html";
-        if (quickAdminLabel) quickAdminLabel.textContent = "Open Dashboard";
+        if (navDashboard) {
+          navDashboard.style.display = "inline-flex";
+          if (namazService.isSuperAdmin(user)) {
+            navDashboard.href = "super-admin.html";
+            navDashboard.innerHTML = '<i class="fa fa-shield"></i> Super Admin';
+            if (quickAdminTile) quickAdminTile.href = "super-admin.html";
+            if (quickAdminLabel) quickAdminLabel.textContent = "Super Admin";
+          } else {
+            const regUser = await namazService.getRegularUserProfile(user.uid);
+            if (regUser) {
+              navDashboard.href = "user-profile.html";
+              navDashboard.innerHTML = '<i class="fa fa-user"></i> My Profile';
+            } else {
+              if (quickAdminTile) quickAdminTile.href = "dashboard.html";
+              if (quickAdminLabel) quickAdminLabel.textContent = "Open Dashboard";
+            }
+          }
+        }
       } else {
+        if (navUserLogin) navUserLogin.style.display = "inline-flex";
+        if (navUserSignup) navUserSignup.style.display = "inline-flex";
         if (navLogin) navLogin.style.display = "inline-flex";
         if (navSignup) navSignup.style.display = "inline-flex";
         if (navDashboard) navDashboard.style.display = "none";
