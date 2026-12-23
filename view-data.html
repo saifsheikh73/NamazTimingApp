@@ -604,14 +604,14 @@
             return `
               <article class="masjid-mobile-card">
                 <div class="masjid-mobile-head">
-                  <div>
+                  <div style="flex:1; min-width:0;">
                     <h2 class="masjid-mobile-name">${appUI.escapeHtml(m.masjidname || "Unnamed Masjid")}</h2>
                     <p class="masjid-mobile-addr">${appUI.escapeHtml(fullAddress || "--")}</p>
                   </div>
-                  <div style="display:flex; gap:0.4rem; align-items:center; flex-wrap:wrap;">
+                  <div style="display:flex; flex-direction:column; align-items:flex-end; gap:0.35rem; flex-shrink:0; margin-left:auto;">
                     ${mobileFavBtn}
                     ${categoryText ? `<span class="badge-app badge-no">${appUI.escapeHtml(categoryText)}</span>` : ""}
-                    <span class="badge-app ${isYes ? "badge-yes" : "badge-no"}" style="flex-shrink:0;">
+                    <span class="badge-app ${isYes ? "badge-yes" : "badge-no"}">
                       Masturaat: ${isYes ? "Yes" : "No"}
                     </span>
                   </div>
