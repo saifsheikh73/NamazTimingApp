@@ -56,7 +56,7 @@
           <span id="announcementBannerText" style="white-space:pre-line;"></span>
         </div>
       </div>
-      <a href="edit-masjid.html" class="btn-app btn-outline-app btn-sm-app">Edit Announcement</a>
+      <button type="button" id="editAnnouncementQuickBtn" class="btn-app btn-outline-app btn-sm-app">Edit Announcement</button>
     </div>
 
     <div class="dash-grid">
@@ -206,6 +206,11 @@
                 </div>
               </div>
 
+              <div class="form-group-app" style="margin-top:1rem;">
+                <label class="form-label-app" for="announcementInput">Announcement</label>
+                <textarea class="form-control-app" id="announcementInput" name="announcement" rows="3" placeholder="Enter important Masjid announcements (e.g., Eid Jamaat timing, bayan schedule, special updates)..." disabled></textarea>
+              </div>
+
               <div id="timingActions" style="display:none; margin-top:1.35rem; gap:0.75rem; flex-wrap:wrap;">
                 <button type="submit" class="btn-app btn-primary-app" id="updateTimingsBtn">
                   <i class="fa fa-save"></i> Update Timings
@@ -224,7 +229,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-  <script src="js/firebase-config.js?v=6"></script>
+  <script src="js/firebase-config.js?v=7"></script>
   <script src="js/app-service.js"></script>
   <script src="js/clock-picker.js"></script>
   <script>
@@ -245,6 +250,11 @@
         }
       });
 
+      const announcementInput = document.getElementById("announcementInput");
+      if (announcementInput) {
+        announcementInput.disabled = !enable;
+      }
+
       if (actions) {
         actions.style.display = enable ? "flex" : "none";
       }
@@ -256,6 +266,21 @@
       }
     }
 
+    function renderAnnouncement(announcement) {
+      const announcementText = (announcement || "").trim();
+      const announcementTile = document.getElementById("masjidAnnouncementDisplay");
+      const announcementBanner = document.getElementById("announcementBanner");
+      const announcementBannerText = document.getElementById("announcementBannerText");
+      if (announcementText) {
+        announcementTile.textContent = announcementText;
+        announcementBannerText.textContent = announcementText;
+        announcementBanner.style.display = "flex";
+      } else {
+        announcementTile.textContent = "No announcement posted";
+        announcementBanner.style.display = "none";
+      }
+    }
+
     function populateTimings(profile) {
       timingFields.forEach((field) => {
         const displayEl = document.getElementById(field + "Time");
@@ -264,6 +289,10 @@
         if (displayEl) displayEl.textContent = appUI.formatTime12h(raw);
         if (inputEl) inputEl.value = raw ? appUI.formatTime12h(raw) : "";
       });
+      const announcementInput = document.getElementById("announcementInput");
+      if (announcementInput) {
+        announcementInput.value = profile.announcement || "";
+      }
     }
 
     document.querySelectorAll(".clock-time-input").forEach((input) => {
@@ -308,19 +337,7 @@
         mapContainer.textContent = "Not provided";
       }
 
-      const announcementText = (profile.announcement || "").trim();
-      const announcementTile = document.getElementById("masjidAnnouncementDisplay");
-      const announcementBanner = document.getElementById("announcementBanner");
-      const announcementBannerText = document.getElementById("announcementBannerText");
-      if (announcementText) {
-        announcementTile.textContent = announcementText;
-        announcementBannerText.textContent = announcementText;
-        announcementBanner.style.display = "flex";
-      } else {
-        announcementTile.textContent = "No announcement posted";
-        announcementBanner.style.display = "none";
-      }
-
+      renderAnnouncement(profile.announcement);
       populateTimings(profile);
     }
 
@@ -351,6 +368,15 @@
       toggleTimingEdit(true);
     });
 
+    document.getElementById("editAnnouncementQuickBtn").addEventListener("click", function() {
+      toggleTimingEdit(true);
+      const input = document.getElementById("announcementInput");
+      if (input) {
+        input.scrollIntoView({ behavior: "smooth", block: "center" });
+        input.focus();
+      }
+    });
+
     document.getElementById("cancelBtn").addEventListener("click", function() {
       toggleTimingEdit(false);
     });
@@ -372,10 +398,12 @@
         }
         timings[field] = appUI.formatTime12h(val);
       }
+      timings.announcement = document.getElementById("announcementInput").value.trim();
 
       try {
         await namazService.saveMasjidTimings(currentUser.uid, timings);
         currentProfile = { ...(currentProfile || {}), ...timings, updatedAt: new Date() };
+        renderAnnouncement(timings.announcement);
         populateTimings(currentProfile);
         document.getElementById("lastUpdatedDisplay").textContent = appUI.formatTimestamp(new Date());
         toggleTimingEdit(false);

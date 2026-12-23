@@ -32,8 +32,7 @@ function buildProfilePayload(profile) {
     zipcode: (profile.zipcode || "").trim(),
     state: (profile.state || "").trim(),
     addresslink: (profile.addresslink || "").trim(),
-    forladies: profile.forladies || "No",
-    announcement: (profile.announcement || "").trim()
+    forladies: profile.forladies || "No"
   };
 }
 
@@ -164,7 +163,7 @@ window.namazService = {
     return null;
   },
 
-  // Save masjid prayer timings
+  // Save masjid prayer timings and announcement
   saveMasjidTimings: async (uid, timings) => {
     const ref = db.collection(MASJIDS_COLLECTION).doc(uid);
     return await ref.update({
@@ -174,6 +173,7 @@ window.namazService = {
       maghrib: timings.maghrib || "",
       isha: timings.isha || "",
       juma: timings.juma || "",
+      announcement: (timings.announcement || "").trim(),
       updatedAt: firebase.firestore.FieldValue.serverTimestamp()
     });
   },
@@ -210,6 +210,7 @@ window.namazService = {
     const ref = db.collection(MASJIDS_COLLECTION).doc(masjidId);
     return await ref.update({
       ...buildProfilePayload(data),
+      announcement: (data.announcement || "").trim(),
       email: (data.email || "").trim(),
       fajr: data.fajr || "",
       zohar: data.zohar || "",
