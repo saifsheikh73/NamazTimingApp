@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Super Admin - Jamaat Timings</title>
+  <link rel="icon" type="image/png" href="images/icons/favicon.ico"/>
+  <link rel="stylesheet" type="text/css" href="fonts/font-awesome-4.7.0/css/font-awesome.min.css">
+  <link rel="stylesheet" type="text/css" href="css/app.css">
+  <style>
+    .admin-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+      z-index: 1000;
+    }
+    .admin-modal-backdrop.open {
+      display: flex;
+    }
+    .admin-modal {
+      background: #fff;
+      border-radius: 14px;
+      width: 100%;
+      max-width: 780px;
+      max-height: 90vh;
+      overflow-y: auto;
+      box-shadow: 0 24px 60px rgba(15, 23, 42, 0.25);
+      border: 1px solid var(--border);
+    }
+    .admin-modal-header {
+      padding: 1.15rem 1.5rem;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      position: sticky;
+      top: 0;
+      background: #fff;
+      z-index: 2;
+    }
+    .admin-modal-body {
+      padding: 1.5rem;
+    }
+    .action-btns {
+      display: flex;
+      gap: 0.45rem;
+      flex-wrap: wrap;
+    }
+    .section-divider {
+      margin: 1.35rem 0 1rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--border);
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+  </style>
+</head>
+<body>
+  <nav class="app-navbar">
+    <div class="navbar-inner">
+      <a href="index.html" class="brand">
+        <span class="brand-icon"><i class="fa fa-moon-o"></i></span>
+        <span>Jamaat Timings</span>
+      </a>
+      <div class="nav-links">
+        <a href="index.html" class="nav-link"><i class="fa fa-home"></i> Home</a>
+        <a href="view-data.html" class="nav-link"><i class="fa fa-table"></i> Public Directory</a>
+        <button type="button" id="navLogout" class="btn-app btn-danger-app btn-sm-app" style="display:none;">
+          <i class="fa fa-sign-out"></i> Logout
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Super Admin Login Gate -->
+  <main id="adminLoginSection" class="auth-wrapper">
+    <div class="auth-card">
+      <div class="auth-header">
+        <h1><i class="fa fa-shield"></i> Super Admin Portal</h1>
+        <p>Sign in with the Super Admin account to edit or delete any Masjid entry.</p>
+      </div>
+      <div class="auth-body">
+        <div id="adminLoginAlert"></div>
+
+        <div id="wrongAccountBox" style="display:none; margin-bottom:1rem;">
+          <div class="alert-app alert-error">
+            <i class="fa fa-exclamation-triangle"></i>
+            <span id="wrongAccountMsg">Signed in with a non-admin account.</span>
+          </div>
+          <button type="button" id="switchAccountBtn" class="btn-app btn-outline-app" style="width:100%;">
+            <i class="fa fa-sign-out"></i> Logout &amp; Switch Account
+          </button>
+        </div>
+
+        <form id="adminLoginForm">
+          <div class="form-group-app">
+            <label class="form-label-app" for="adminEmail">Super Admin Email <span class="req">*</span></label>
+            <input class="form-control-app" type="email" id="adminEmail" placeholder="superadmin@jamaattimings.app" required autocomplete="username">
+          </div>
+          <div class="form-group-app">
+            <label class="form-label-app" for="adminPassword">Password <span class="req">*</span></label>
+            <input class="form-control-app" type="password" id="adminPassword" placeholder="Enter password" required autocomplete="current-password">
+          </div>
+          <button type="submit" id="adminLoginBtn" class="btn-app btn-primary-app" style="width:100%;">
+            <i class="fa fa-sign-in"></i> Sign In as Super Admin
+          </button>
+        </form>
+      </div>
+    </div>
+  </main>
+
+  <!-- Super Admin Dashboard -->
+  <main id="adminDashboardSection" class="page-container" style="display:none;">
+    <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:1rem; margin-bottom:1.5rem;">
+      <div>
+        <h1 style="margin:0; font-size:1.75rem; font-weight:800; letter-spacing:-0.02em;">
+          <i class="fa fa-shield" style="color:var(--primary);"></i> Super Admin — Manage All Masjids
+        </h1>
+        <p style="margin:0.25rem 0 0; color:var(--text-muted); font-size:0.94rem;">
+          Edit details or timings, or delete any Masjid entry from the directory.
+        </p>
+      </div>
+      <div style="display:flex; align-items:center; gap:0.65rem; flex-wrap:wrap;">
+        <span id="adminMasjidCount" class="badge-app badge-yes" style="font-size:0.85rem; padding:0.4rem 0.9rem;">
+          Loading...
+        </span>
+      </div>
+    </div>
+
+    <div class="card-app">
+      <div class="card-body-app" style="padding-bottom:0.75rem;">
+        <div class="toolbar-app">
+          <div class="search-box">
+            <i class="fa fa-search"></i>
+            <input type="text" id="adminSearchInput" class="form-control-app" placeholder="Search by Masjid name, username, email, address, city, or zipcode...">
+          </div>
+          <select id="adminMasturaatFilter" class="form-control-app" style="width:auto; min-width:190px;">
+            <option value="all">Masturaat Space: All</option>
+            <option value="yes">Masturaat Space: Yes</option>
+            <option value="no">Masturaat Space: No</option>
+          </select>
+          <button type="button" id="adminRefreshBtn" class="btn-app btn-outline-app btn-sm-app">
+            <i class="fa fa-refresh"></i> Refresh
+          </button>
+        </div>
+        <p style="margin:0.6rem 0 0; font-size:0.82rem; color:var(--text-muted);">
+          <i class="fa fa-info-circle"></i> Note: Deleting a Masjid removes its Firestore profile and timings from the directory. Auth credentials (if any) are managed in Firebase Console.
+        </p>
+      </div>
+
+      <div id="adminAlert" style="padding:0 1.5rem;"></div>
+
+      <div class="table-wrap desktop-only-table">
+        <table class="table-app">
+          <thead>
+            <tr>
+              <th>Masjid &amp; Account</th>
+              <th>Address</th>
+              <th>Masturaat</th>
+              <th>Fajr</th>
+              <th>Zohar</th>
+              <th>Asr</th>
+              <th>Maghrib</th>
+              <th>Isha</th>
+              <th>Juma</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="adminTableBody">
+            <tr>
+              <td colspan="10" class="empty-state">
+                <i class="fa fa-spinner fa-spin"></i>
+                <div>Loading Masjids...</div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div id="adminMobileCards" class="mobile-only-cards"></div>
+    </div>
+  </main>
+
+  <!-- Edit Masjid Modal -->
+  <div id="editModalBackdrop" class="admin-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="editModalTitle">
+    <div class="admin-modal">
+      <div class="admin-modal-header">
+        <h2 id="editModalTitle" style="margin:0; font-size:1.2rem; font-weight:700;">
+          <i class="fa fa-pencil"></i> Edit Masjid Account
+        </h2>
+        <button type="button" id="closeModalBtn" class="btn-app btn-outline-app btn-sm-app" aria-label="Close">
+          <i class="fa fa-times"></i>
+        </button>
+      </div>
+      <div class="admin-modal-body">
+        <div id="modalAlert"></div>
+        <form id="adminEditForm">
+          <input type="hidden" id="editMasjidId">
+          <div class="form-grid">
+            <div class="form-group-app col-span-2">
+              <label class="form-label-app" for="editMasjidName">Masjid Name <span class="req">*</span></label>
+              <input class="form-control-app" type="text" id="editMasjidName" required>
+            </div>
+            <div class="form-group-app">
+              <label class="form-label-app" for="editUsername">Username <span class="req">*</span></label>
+              <input class="form-control-app" type="text" id="editUsername" required>
+            </div>
+            <div class="form-group-app">
+              <label class="form-label-app" for="editEmail">Primary Email <span class="req">*</span></label>
+              <input class="form-control-app" type="email" id="editEmail" required>
+            </div>
+            <div class="form-group-app">
+              <label class="form-label-app" for="editMobile">Primary Mobile</label>
+              <input class="form-control-app" type="tel" id="editMobile">
+            </div>
+            <div class="form-group-app">
+              <label class="form-label-app" for="editForLadies">Space for Masturaat</label>
+              <select class="form-control-app" id="editForLadies">
+                <option value="No">No</option>
+                <option value="Yes">Yes</option>
+              </select>
+            </div>
+            <div class="form-group-app">
+              <label class="form-label-app" for="editEmail2">Secondary Email</label>
+              <input class="form-control-app" type="email" id="editEmail2">
+            </div>
+            <div class="form-group-app">
+              <label class="form-label-app" for="editMobile2">Secondary Mobile</label>
+              <input class="form-control-app" type="tel" id="editMobile2">
+            </div>
+            <div class="form-group-app col-span-2">
+              <label class="form-label-app" for="editAddress">Address <span class="req">*</span></label>
+              <input class="form-control-app" type="text" id="editAddress" required>
+            </div>
+            <div class="form-group-app">
+              <label class="form-label-app" for="editCity">City <span class="req">*</span></label>
+              <input class="form-control-app" type="text" id="editCity" required>
+            </div>
+            <div class="form-group-app">
+              <label class="form-label-app" for="editZipcode">Zipcode <span class="req">*</span></label>
+              <input class="form-control-app" type="text" id="editZipcode" required>
+            </div>
+            <div class="form-group-app">
+              <label class="form-label-app" for="editState">State <span class="req">*</span></label>
+              <input class="form-control-app" type="text" id="editState" required>
+            </div>
+            <div class="form-group-app">
+              <label class="form-label-app" for="editAddressLink">Google Maps Link</label>
+              <input class="form-control-app" type="url" id="editAddressLink">
+            </div>
+          </div>
+
+          <div class="section-divider"><i class="fa fa-clock-o"></i> Jamaat Timings</div>
+          <div class="form-grid-3">
+            <div class="form-group-app">
+              <label class="form-label-app" for="editFajr">Fajr</label>
+              <div class="time-picker-field">
+                <input class="form-control-app clock-time-input" type="text" id="editFajr" data-label="Fajr" placeholder="Select time" readonly>
+                <i class="fa fa-clock-o time-picker-icon"></i>
+              </div>
+            </div>
+            <div class="form-group-app">
+              <label class="form-label-app" for="editZohar">Zohar</label>
+              <div class="time-picker-field">
+                <input class="form-control-app clock-time-input" type="text" id="editZohar" data-label="Zohar" placeholder="Select time" readonly>
+                <i class="fa fa-clock-o time-picker-icon"></i>
+              </div>
+            </div>
+            <div class="form-group-app">
+              <label class="form-label-app" for="editAsr">Asr</label>
+              <div class="time-picker-field">
+                <input class="form-control-app clock-time-input" type="text" id="editAsr" data-label="Asr" placeholder="Select time" readonly>
+                <i class="fa fa-clock-o time-picker-icon"></i>
+              </div>
+            </div>
+            <div class="form-group-app">
+              <label class="form-label-app" for="editMaghrib">Maghrib</label>
+              <div class="time-picker-field">
+                <input class="form-control-app clock-time-input" type="text" id="editMaghrib" data-label="Maghrib" placeholder="Select time" readonly>
+                <i class="fa fa-clock-o time-picker-icon"></i>
+              </div>
+            </div>
+            <div class="form-group-app">
+              <label class="form-label-app" for="editIsha">Isha</label>
+              <div class="time-picker-field">
+                <input class="form-control-app clock-time-input" type="text" id="editIsha" data-label="Isha" placeholder="Select time" readonly>
+                <i class="fa fa-clock-o time-picker-icon"></i>
+              </div>
+            </div>
+            <div class="form-group-app">
+              <label class="form-label-app" for="editJuma">Juma</label>
+              <div class="time-picker-field">
+                <input class="form-control-app clock-time-input" type="text" id="editJuma" data-label="Juma" placeholder="Select time" readonly>
+                <i class="fa fa-clock-o time-picker-icon"></i>
+              </div>
+            </div>
+          </div>
+
+          <div style="display:flex; justify-content:flex-end; gap:0.75rem; margin-top:1.5rem; flex-wrap:wrap;">
+            <button type="button" id="cancelModalBtn" class="btn-app btn-outline-app">Cancel</button>
+            <button type="submit" id="saveModalBtn" class="btn-app btn-primary-app">
+              <i class="fa fa-save"></i> Save Changes
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <script src="js/firebase-config.js"></script>
+  <script src="js/app-service.js"></script>
+  <script src="js/clock-picker.js"></script>
+  <script>
+    let allMasjids = [];
+
+    const loginSection = document.getElementById("adminLoginSection");
+    const dashboardSection = document.getElementById("adminDashboardSection");
+    const navLogout = document.getElementById("navLogout");
+    const wrongAccountBox = document.getElementById("wrongAccountBox");
+    const wrongAccountMsg = document.getElementById("wrongAccountMsg");
+    const adminLoginForm = document.getElementById("adminLoginForm");
+    const editModalBackdrop = document.getElementById("editModalBackdrop");
+
+    document.querySelectorAll(".clock-time-input").forEach((input) => {
+      input.addEventListener("click", function() {
+        window.clockPicker.open(this, this.dataset.label || "");
+      });
+    });
+
+    namazService.onAuthStateChanged(async function(user) {
+      if (user && namazService.isSuperAdmin(user)) {
+        loginSection.style.display = "none";
+        dashboardSection.style.display = "block";
+        navLogout.style.display = "inline-flex";
+        await loadMasjids();
+      } else if (user) {
+        loginSection.style.display = "flex";
+        dashboardSection.style.display = "none";
+        navLogout.style.display = "inline-flex";
+        wrongAccountBox.style.display = "block";
+        wrongAccountMsg.textContent = `Signed in as ${user.email}, which does not have Super Admin access.`;
+        adminLoginForm.style.display = "none";
+      } else {
+        loginSection.style.display = "flex";
+        dashboardSection.style.display = "none";
+        navLogout.style.display = "none";
+        wrongAccountBox.style.display = "none";
+        adminLoginForm.style.display = "block";
+      }
+    });
+
+    async function handleLogout() {
+      await namazService.logoutUser();
+    }
+
+    navLogout.addEventListener("click", handleLogout);
+    document.getElementById("switchAccountBtn").addEventListener("click", handleLogout);
+
+    adminLoginForm.addEventListener("submit", async function(e) {
+      e.preventDefault();
+      appUI.clearAlert("adminLoginAlert");
+
+      const email = document.getElementById("adminEmail").value.trim();
+      const password = document.getElementById("adminPassword").value;
+      const btn = document.getElementById("adminLoginBtn");
+
+      if (email.toLowerCase() !== namazService.SUPER_ADMIN_EMAIL) {
+        appUI.showAlert("adminLoginAlert", "Please sign in with the Super Admin email.", "error");
+        return;
+      }
+
+      appUI.setButtonLoading(btn, true, "Signing in...");
+      try {
+        await namazService.loginWithEmail(email, password);
+      } catch (err) {
+        appUI.showAlert("adminLoginAlert", err.message || "Login failed.", "error");
+      } finally {
+        appUI.setButtonLoading(btn, false);
+      }
+    });
+
+    async function loadMasjids() {
+      appUI.clearAlert("adminAlert");
+      try {
+        allMasjids = await namazService.getAllMasjids();
+        renderMasjids();
+      } catch (err) {
+        appUI.showAlert("adminAlert", "Error loading masjids: " + err.message, "error");
+      }
+    }
+
+    function renderMasjids() {
+      const tbody = document.getElementById("adminTableBody");
+      const mobileCards = document.getElementById("adminMobileCards");
+      const query = document.getElementById("adminSearchInput").value.trim().toLowerCase();
+      const masturaatFilter = document.getElementById("adminMasturaatFilter").value;
+      const countBadge = document.getElementById("adminMasjidCount");
+
+      const filtered = allMasjids.filter((m) => {
+        const isYes = String(m.forladies || "").toLowerCase() === "yes";
+        if (masturaatFilter === "yes" && !isYes) return false;
+        if (masturaatFilter === "no" && isYes) return false;
+        if (!query) return true;
+        const haystack = [
+          m.masjidname,
+          m.username,
+          m.email,
+          m.mobileno,
+          m.address,
+          m.city,
+          m.zipcode,
+          m.state
+        ]
+          .filter(Boolean)
+          .join(" ")
+          .toLowerCase();
+        return haystack.includes(query);
+      });
+
+      countBadge.textContent = `${filtered.length} Masjid${filtered.length === 1 ? "" : "s"}`;
+
+      if (filtered.length === 0) {
+        const emptyHtml = `<div class="empty-state"><i class="fa fa-search"></i><div>No matching Masjids found.</div></div>`;
+        tbody.innerHTML = `<tr><td colspan="10">${emptyHtml}</td></tr>`;
+        mobileCards.innerHTML = emptyHtml;
+        return;
+      }
+
+      tbody.innerHTML = filtered
+        .map((m) => {
+          const isYes = String(m.forladies || "").toLowerCase() === "yes";
+          const addr = [m.address, m.city, m.zipcode].filter(Boolean).join(", ");
+          return `
+            <tr>
+              <td>
+                <div style="font-weight:700;">${appUI.escapeHtml(m.masjidname || "Unnamed Masjid")}</div>
+                <div style="font-size:0.8rem; color:var(--text-muted);">@${appUI.escapeHtml(m.username || "--")} &bull; ${appUI.escapeHtml(m.email || "--")}</div>
+              </td>
+              <td style="max-width:220px; font-size:0.86rem;">${appUI.escapeHtml(addr || "--")}</td>
+              <td><span class="badge-app ${isYes ? "badge-yes" : "badge-no"}">${isYes ? "Yes" : "No"}</span></td>
+              <td>${appUI.escapeHtml(appUI.formatTime12h(m.fajr))}</td>
+              <td>${appUI.escapeHtml(appUI.formatTime12h(m.zohar))}</td>
+              <td>${appUI.escapeHtml(appUI.formatTime12h(m.asr))}</td>
+              <td>${appUI.escapeHtml(appUI.formatTime12h(m.maghrib))}</td>
+              <td>${appUI.escapeHtml(appUI.formatTime12h(m.isha))}</td>
+              <td>${appUI.escapeHtml(appUI.formatTime12h(m.juma))}</td>
+              <td>
+                <div class="action-btns">
+                  <button type="button" class="btn-app btn-outline-app btn-sm-app" onclick="openEditModal('${appUI.escapeHtml(m.id)}')">
+                    <i class="fa fa-pencil"></i> Edit
+                  </button>
+                  <button type="button" class="btn-app btn-danger-app btn-sm-app" onclick="confirmDeleteMasjid('${appUI.escapeHtml(m.id)}')">
+                    <i class="fa fa-trash"></i> Delete
+                  </button>
+                </div>
+              </td>
+            </tr>
+          `;
+        })
+        .join("");
+
+      mobileCards.innerHTML = filtered
+        .map((m) => {
+          const isYes = String(m.forladies || "").toLowerCase() === "yes";
+          const addr = [m.address, m.city, m.zipcode].filter(Boolean).join(", ");
+          return `
+            <div class="masjid-mobile-card">
+              <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:0.5rem;">
+                <div>
+                  <div style="font-weight:700; font-size:1.02rem;">${appUI.escapeHtml(m.masjidname || "Unnamed Masjid")}</div>
+                  <div style="font-size:0.82rem; color:var(--text-muted);">@${appUI.escapeHtml(m.username || "--")} &bull; ${appUI.escapeHtml(m.email || "--")}</div>
+                  <div style="font-size:0.85rem; color:var(--text-muted); margin-top:0.25rem;">${appUI.escapeHtml(addr || "--")}</div>
+                </div>
+                <span class="badge-app ${isYes ? "badge-yes" : "badge-no"}">Masturaat: ${isYes ? "Yes" : "No"}</span>
+              </div>
+              <div class="mobile-timings-grid" style="margin-top:0.75rem;">
+                <div><span>Fajr</span><strong>${appUI.escapeHtml(appUI.formatTime12h(m.fajr))}</strong></div>
+                <div><span>Zohar</span><strong>${appUI.escapeHtml(appUI.formatTime12h(m.zohar))}</strong></div>
+                <div><span>Asr</span><strong>${appUI.escapeHtml(appUI.formatTime12h(m.asr))}</strong></div>
+                <div><span>Maghrib</span><strong>${appUI.escapeHtml(appUI.formatTime12h(m.maghrib))}</strong></div>
+                <div><span>Isha</span><strong>${appUI.escapeHtml(appUI.formatTime12h(m.isha))}</strong></div>
+                <div><span>Juma</span><strong>${appUI.escapeHtml(appUI.formatTime12h(m.juma))}</strong></div>
+              </div>
+              <div class="action-btns" style="margin-top:0.85rem;">
+                <button type="button" class="btn-app btn-outline-app btn-sm-app" style="flex:1;" onclick="openEditModal('${appUI.escapeHtml(m.id)}')">
+                  <i class="fa fa-pencil"></i> Edit
+                </button>
+                <button type="button" class="btn-app btn-danger-app btn-sm-app" style="flex:1;" onclick="confirmDeleteMasjid('${appUI.escapeHtml(m.id)}')">
+                  <i class="fa fa-trash"></i> Delete
+                </button>
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+    }
+
+    window.openEditModal = function(masjidId) {
+      const m = allMasjids.find((item) => item.id === masjidId);
+      if (!m) return;
+      appUI.clearAlert("modalAlert");
+      document.getElementById("editMasjidId").value = m.id;
+      document.getElementById("editMasjidName").value = m.masjidname || "";
+      document.getElementById("editUsername").value = m.username || "";
+      document.getElementById("editEmail").value = m.email || "";
+      document.getElementById("editMobile").value = m.mobileno || "";
+      document.getElementById("editEmail2").value = m.email2 || "";
+      document.getElementById("editMobile2").value = m.mobileno2 || "";
+      document.getElementById("editForLadies").value =
+        String(m.forladies || "").toLowerCase() === "yes" ? "Yes" : "No";
+      document.getElementById("editAddress").value = m.address || "";
+      document.getElementById("editCity").value = m.city || "";
+      document.getElementById("editZipcode").value = m.zipcode || "";
+      document.getElementById("editState").value = m.state || "";
+      document.getElementById("editAddressLink").value = m.addresslink || "";
+      document.getElementById("editFajr").value = m.fajr ? appUI.formatTime12h(m.fajr) : "";
+      document.getElementById("editZohar").value = m.zohar ? appUI.formatTime12h(m.zohar) : "";
+      document.getElementById("editAsr").value = m.asr ? appUI.formatTime12h(m.asr) : "";
+      document.getElementById("editMaghrib").value = m.maghrib ? appUI.formatTime12h(m.maghrib) : "";
+      document.getElementById("editIsha").value = m.isha ? appUI.formatTime12h(m.isha) : "";
+      document.getElementById("editJuma").value = m.juma ? appUI.formatTime12h(m.juma) : "";
+      editModalBackdrop.classList.add("open");
+    };
+
+    function closeEditModal() {
+      editModalBackdrop.classList.remove("open");
+    }
+
+    document.getElementById("closeModalBtn").addEventListener("click", closeEditModal);
+    document.getElementById("cancelModalBtn").addEventListener("click", closeEditModal);
+    editModalBackdrop.addEventListener("click", function(e) {
+      if (e.target === editModalBackdrop) closeEditModal();
+    });
+
+    document.getElementById("adminEditForm").addEventListener("submit", async function(e) {
+      e.preventDefault();
+      appUI.clearAlert("modalAlert");
+      const id = document.getElementById("editMasjidId").value;
+      const saveBtn = document.getElementById("saveModalBtn");
+      appUI.setButtonLoading(saveBtn, true, "Saving...");
+
+      const payload = {
+        masjidname: document.getElementById("editMasjidName").value.trim(),
+        username: document.getElementById("editUsername").value.trim(),
+        email: document.getElementById("editEmail").value.trim(),
+        mobileno: document.getElementById("editMobile").value.trim(),
+        email2: document.getElementById("editEmail2").value.trim(),
+        mobileno2: document.getElementById("editMobile2").value.trim(),
+        forladies: document.getElementById("editForLadies").value,
+        address: document.getElementById("editAddress").value.trim(),
+        city: document.getElementById("editCity").value.trim(),
+        zipcode: document.getElementById("editZipcode").value.trim(),
+        state: document.getElementById("editState").value.trim(),
+        addresslink: document.getElementById("editAddressLink").value.trim(),
+        fajr: appUI.formatTime12h(document.getElementById("editFajr").value.trim()),
+        zohar: appUI.formatTime12h(document.getElementById("editZohar").value.trim()),
+        asr: appUI.formatTime12h(document.getElementById("editAsr").value.trim()),
+        maghrib: appUI.formatTime12h(document.getElementById("editMaghrib").value.trim()),
+        isha: appUI.formatTime12h(document.getElementById("editIsha").value.trim()),
+        juma: appUI.formatTime12h(document.getElementById("editJuma").value.trim())
+      };
+
+      try {
+        await namazService.adminUpdateMasjid(id, payload);
+        closeEditModal();
+        appUI.showToast("Masjid updated successfully!", "success");
+        await loadMasjids();
+      } catch (err) {
+        appUI.showAlert("modalAlert", "Update failed: " + err.message, "error");
+      } finally {
+        appUI.setButtonLoading(saveBtn, false);
+      }
+    });
+
+    window.confirmDeleteMasjid = async function(masjidId) {
+      const m = allMasjids.find((item) => item.id === masjidId);
+      if (!m) return;
+      const confirmed = window.confirm(
+        `Delete "${m.masjidname}" (@${m.username})?\n\nThis removes the Masjid listing and timings from the directory.`
+      );
+      if (!confirmed) return;
+
+      try {
+        await namazService.adminDeleteMasjid(masjidId);
+        appUI.showToast("Masjid deleted.", "success");
+        await loadMasjids();
+      } catch (err) {
+        appUI.showAlert("adminAlert", "Delete failed: " + err.message, "error");
+      }
+    };
+
+    document.getElementById("adminSearchInput").addEventListener("input", renderMasjids);
+    document.getElementById("adminMasturaatFilter").addEventListener("change", renderMasjids);
+    document.getElementById("adminRefreshBtn").addEventListener("click", loadMasjids);
+  </script>
+</body>
+</html>

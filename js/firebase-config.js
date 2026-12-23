@@ -17,8 +17,28 @@ if (!firebase.apps.length) {
 const auth = firebase.auth();
 const db = firebase.firestore();
 const MASJIDS_COLLECTION = "masjids";
+const SUPER_ADMIN_EMAIL = "superadmin@jamaattimings.app";
+
+function buildProfilePayload(profile) {
+  return {
+    mobileno: (profile.mobileno || "").trim(),
+    email2: (profile.email2 || "").trim(),
+    mobileno2: (profile.mobileno2 || "").trim(),
+    username: (profile.username || "").trim(),
+    masjidname: (profile.masjidname || "").trim(),
+    address: (profile.address || "").trim(),
+    city: (profile.city || "").trim(),
+    zipcode: (profile.zipcode || "").trim(),
+    state: (profile.state || "").trim(),
+    addresslink: (profile.addresslink || "").trim(),
+    forladies: profile.forladies || "No"
+  };
+}
 
 window.namazService = {
+  SUPER_ADMIN_EMAIL,
+  isSuperAdmin: (user) =>
+    Boolean(user && user.email && user.email.toLowerCase() === SUPER_ADMIN_EMAIL),
   // Check if a username is available (excluding optional current uid)
   checkUsernameAvailable: async (username, excludeUid = null) => {
     const clean = (username || "").trim();
@@ -169,19 +189,42 @@ window.namazService = {
 
     const ref = db.collection(MASJIDS_COLLECTION).doc(uid);
     return await ref.update({
-      mobileno: (profile.mobileno || "").trim(),
-      email2: (profile.email2 || "").trim(),
-      mobileno2: (profile.mobileno2 || "").trim(),
-      username: profile.username.trim(),
-      masjidname: profile.masjidname.trim(),
-      address: profile.address.trim(),
-      city: profile.city.trim(),
-      zipcode: profile.zipcode.trim(),
-      state: profile.state.trim(),
-      addresslink: profile.addresslink.trim(),
-      forladies: profile.forladies || "No",
+      ...buildProfilePayload(profile),
       updatedAt: firebase.firestore.FieldValue.serverTimestamp()
     });
+  },
+
+  // Super Admin: update any masjid's profile and prayer timings
+  adminUpdateMasjid: async (masjidId, data) => {
+    const user = auth.currentUser;
+    if (!window.namazService.isSuperAdmin(user)) {
+      throw new Error("Super Admin access required.");
+    }
+    const isAvailable = await window.namazService.checkUsernameAvailable(data.username, masjidId);
+    if (!isAvailable) {
+      throw new Error("Username is already taken by another masjid.");
+    }
+    const ref = db.collection(MASJIDS_COLLECTION).doc(masjidId);
+    return await ref.update({
+      ...buildProfilePayload(data),
+      email: (data.email || "").trim(),
+      fajr: data.fajr || "",
+      zohar: data.zohar || "",
+      asr: data.asr || "",
+      maghrib: data.maghrib || "",
+      isha: data.isha || "",
+      juma: data.juma || "",
+      updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+    });
+  },
+
+  // Super Admin: delete any masjid entry from Firestore
+  adminDeleteMasjid: async (masjidId) => {
+    const user = auth.currentUser;
+    if (!window.namazService.isSuperAdmin(user)) {
+      throw new Error("Super Admin access required.");
+    }
+    return await db.collection(MASJIDS_COLLECTION).doc(masjidId).delete();
   },
 
   // Fetch all masjids for public directory

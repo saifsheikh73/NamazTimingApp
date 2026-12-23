@@ -58,6 +58,9 @@
 
         <div style="text-align:center; margin-top:1.35rem; padding-top:1.25rem; border-top:1px solid var(--border); font-size:0.9rem; color:var(--text-muted);">
           New Masjid? <a href="signup.html" style="font-weight:700;">Register your Masjid</a>
+          <div style="margin-top:0.5rem; font-size:0.82rem;">
+            <a href="super-admin.html" style="color:var(--text-muted); font-weight:600;"><i class="fa fa-shield"></i> Super Admin Portal</a>
+          </div>
         </div>
       </div>
     </div>
@@ -73,7 +76,7 @@
 
     namazService.onAuthStateChanged(function(user) {
       if (user && !isSubmittingLogin) {
-        window.location.href = "dashboard.html";
+        window.location.href = namazService.isSuperAdmin(user) ? "super-admin.html" : "dashboard.html";
       }
     });
 
@@ -95,8 +98,8 @@
       appUI.setButtonLoading(loginBtn, true, "Signing in...");
 
       try {
-        await namazService.loginWithIdentifier(identifier, password, remember);
-        window.location.href = "dashboard.html";
+        const cred = await namazService.loginWithIdentifier(identifier, password, remember);
+        window.location.href = namazService.isSuperAdmin(cred.user) ? "super-admin.html" : "dashboard.html";
       } catch (err) {
         isSubmittingLogin = false;
         appUI.setButtonLoading(loginBtn, false);

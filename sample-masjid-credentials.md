@@ -2,6 +2,14 @@
 
 These sample Masjid accounts and prayer timings were created for **Jafar Nagar, Nagpur (440013), Maharashtra** in Firebase Auth & Firestore (`salah-timing-testing-app-e0619`).
 
+## Super Admin Account
+
+- **Portal URL:** `super-admin.html`
+- **Email:** `superadmin@jamaattimings.app`
+- **Password:** `SuperAdmin@2026`
+
+## Masjid Accounts
+
 You can log in at `login.html` using either the **Username** or **Email** along with the **Password**.
 
 | # | Masjid Name | Username (ID) | Email | Password | Area / Address | Masturaat |
