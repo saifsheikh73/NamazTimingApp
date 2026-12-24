@@ -674,9 +674,7 @@
           const isYes = String(m.forladies || "").toLowerCase() === "yes";
           const updated = appUI.formatTimestamp(m.updatedAt || m.createdAt);
           const annState = appUI.getActiveAnnouncement(m);
-          const announcementText = annState.isActive
-            ? annState.text + (annState.until ? ` (Till ${annState.until})` : "")
-            : "";
+          const announcementText = annState.isActive ? annState.text : "";
           const categoryText = (m.category || "").trim();
           const isFav = favIds.includes(m.id);
           const favBtnHtml = currentUserProfile
@@ -734,9 +732,7 @@
             const isYes = String(m.forladies || "").toLowerCase() === "yes";
             const updated = appUI.formatTimestamp(m.updatedAt || m.createdAt);
             const annState = appUI.getActiveAnnouncement(m);
-            const announcementText = annState.isActive
-              ? annState.text + (annState.until ? ` (Till ${annState.until})` : "")
-              : "";
+            const announcementText = annState.isActive ? annState.text : "";
             const categoryText = (m.category || "").trim();
             const isFav = favIds.includes(m.id);
             const mobileFavBtn = currentUserProfile
