@@ -119,6 +119,25 @@ window.appUI = {
     return "";
   },
 
+  // Evaluate whether an announcement is active based on optional YYYY-MM-DD expiry date
+  getActiveAnnouncement: (masjid) => {
+    const text = String(masjid?.announcement || "").trim();
+    const until = String(masjid?.announcementUntil || "").trim();
+    if (!text) {
+      return { text: "", until, isExpired: false, isActive: false };
+    }
+    if (until) {
+      const now = new Date();
+      const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(
+        now.getDate()
+      ).padStart(2, "0")}`;
+      if (todayStr > until) {
+        return { text, until, isExpired: true, isActive: false };
+      }
+    }
+    return { text, until, isExpired: false, isActive: true };
+  },
+
   initPasswordToggles: () => {
     document.querySelectorAll('input[type="password"]').forEach((input) => {
       if (input.dataset.passwordToggleBound) return;

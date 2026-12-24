@@ -122,6 +122,7 @@ window.namazService = {
         forladies: profile.forladies || "No",
         category: (profile.category || "").trim(),
         announcement: (profile.announcement || "").trim(),
+        announcementUntil: (profile.announcementUntil || "").trim(),
         fajr: "",
         zohar: "",
         asr: "",
@@ -176,6 +177,7 @@ window.namazService = {
       isha: timings.isha || "",
       juma: timings.juma || "",
       announcement: (timings.announcement || "").trim(),
+      announcementUntil: (timings.announcementUntil || "").trim(),
       updatedAt: firebase.firestore.FieldValue.serverTimestamp()
     });
   },
@@ -213,6 +215,7 @@ window.namazService = {
     return await ref.update({
       ...buildProfilePayload(data),
       announcement: (data.announcement || "").trim(),
+      announcementUntil: (data.announcementUntil || "").trim(),
       email: (data.email || "").trim(),
       fajr: data.fajr || "",
       zohar: data.zohar || "",
@@ -264,7 +267,8 @@ window.namazService = {
     maghrib: m.maghrib || "",
     isha: m.isha || "",
     juma: m.juma || "",
-    announcement: (m.announcement || "").trim()
+    announcement: (m.announcement || "").trim(),
+    announcementUntil: (m.announcementUntil || "").trim()
   }),
 
   // Toggle a masjid in the user's favorites and store its baseline snapshot
